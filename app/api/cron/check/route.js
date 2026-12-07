@@ -1,0 +1,79 @@
+import { NextResponse } from 'next/server';
+import { db, dbConfigured } from '@/lib/db';
+import { getQuote } from '@/lib/finnhub';
+import { notify } from '@/lib/notify';
+
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
+const COOLDOWN_MS = 6 * 3600 * 1000;
+
+function authorized(req) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return false;
+  const h = req.headers.get('authorization') || '';
+  return h === `Bearer ${secret}`;
+}
+
+const fmt = (v) => '$' + Number(v).toFixed(2);
+
+export async function GET(req) {
+  if (!authorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  if (!dbConfigured()) return NextResponse.json({ error: 'db not configured' }, { status: 500 });
+
+  const alerts = await db.select('alerts', 'select=*&active=eq.true');
+  const tickers = [...new Set(alerts.map((a) => a.ticker))];
+  const quotes = {};
+  for (const t of tickers) quotes[t] = await getQuote(t, { fresh: true });
+
+  const results = [];
+  for (const a of alerts) {
+    const q = quotes[a.ticker];
+    if (!q) {
+      results.push({ id: a.id, ticker: a.ticker, skipped: 'no quote' });
+      continue;
+    }
+    const p = q.price;
+    const prev = a.state || {};
+    const lastSent = prev.lastSent || {};
+    const now = Date.now();
+    const state = {
+      inZone: p >= Number(a.zone_low) && p <= Number(a.zone_high),
+      belowSupport: a.notify_support ? p <= Number(a.notify_support) : false,
+      aboveTarget: a.notify_target ? p >= Number(a.notify_target) : false,
+      lastSent: { ...lastSent },
+    };
+
+    const triggers = [];
+    const url = `/stock/${a.ticker}`;
+    if (state.inZone && !prev.inZone) {
+      triggers.push({
+        kind: 'zone',
+        subject: `${a.ticker} เข้าโซนซื้อแล้ว`,
+        text: `ราคา ${fmt(p)} อยู่ใน${a.zone_label || 'โซนซื้อ'} ${fmt(a.zone_low)}–${fmt(a.zone_high)} ที่คุณตั้งไว้`,
+      });
+    }
+    if (state.belowSupport && !prev.belowSupport) {
+      triggers.push({ kind: 'support', subject: `${a.ticker} หลุดแนวรับ ${fmt(a.notify_support)}`, text: `ราคาตอนนี้ ${fmt(p)} — ทบทวนแผนตัดขาดทุน` });
+    }
+    if (state.aboveTarget && !prev.aboveTarget) {
+      triggers.push({ kind: 'target', subject: `${a.ticker} ถึงเป้า ${fmt(a.notify_target)}`, text: `ราคาตอนนี้ ${fmt(p)} — พิจารณาขายทำกำไร` });
+    }
+
+    const fired = [];
+    for (const t of triggers) {
+      if (a.frequency === 'every' && lastSent[t.kind] && now - lastSent[t.kind] < COOLDOWN_MS) continue;
+      const sent = await notify(a.channels || ['app', 'push'], t.subject, t.text, url);
+      state.lastSent[t.kind] = now;
+      await db.insert('alert_events', [{ alert_id: a.id, ticker: a.ticker, kind: t.kind, price: p, message: `${t.subject} · ${t.text}`, channels: sent }]);
+      fired.push(t.kind);
+    }
+
+    const patch = { state, last_price: p, last_checked_at: new Date().toISOString() };
+    if (a.frequency === 'once' && fired.includes('zone')) patch.active = false;
+    await db.update('alerts', `id=eq.${a.id}`, patch);
+    results.push({ id: a.id, ticker: a.ticker, price: p, fired });
+  }
+
+  return NextResponse.json({ ok: true, checked: alerts.length, results, at: new Date().toISOString() });
+}

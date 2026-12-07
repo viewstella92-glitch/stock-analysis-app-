@@ -1,0 +1,47 @@
+{
+  "ticker": "RDDT",
+  "name": "Reddit, Inc.",
+  "analysis": {
+    "verdict": "opportunity",
+    "verdictLabel": "โอกาสจริง",
+    "verdictSub": "เครื่องผลิตเงินสดที่ถูกตีราคาต่ำ",
+    "confidence": "ปานกลาง–สูง",
+    "summary": "ตลาดลงโทษเกินเหตุเรื่องทราฟฟิก Google ที่ลดลง (ผู้ใช้ขาจร) ทั้งที่ผู้ใช้ล็อกอินยังโต โฆษณาโต +54% และเทรด P/E แค่ราว 17.5x",
+    "analyzedAt": "2026-12-07",
+    "analyzedPrice": 95.3,
+    "zones": {
+      "accumulate": { "low": 88, "high": 95, "note": "แนวรับ $85–94 · R/R น่าสนใจ" },
+      "bear": { "low": 75, "high": 85, "note": "Search ลดแรง P/E ~13–14x" },
+      "base": { "low": 135, "high": 150, "note": "เฉลี่ย 32 สำนัก $147" },
+      "bull": { "low": 185, "high": 195, "note": "DCF $195 · P/E 25–28x" }
+    },
+    "plan": { "entry": 95, "stop": 85, "target": 140 },
+    "recovery": {
+      "from": "2027-02",
+      "to": "2027-07",
+      "why": "งบ Q4 (4 ก.พ. 2027) จะพิสูจน์ว่าทราฟฟิก Google ไม่กระทบรายได้โฆษณา และมีแรงซื้อหุ้นคืน",
+      "conditions": [
+        { "text": "งบ Q4 รายได้ทะลุ $1,000M", "status": "wait" },
+        { "text": "ผู้ใช้ล็อกอิน (Logged-in DAUq) ไม่ลดลง", "status": "wait" },
+        { "text": "บริษัทซื้อหุ้นคืนต่อจากวงเงิน $660M", "status": "wait" }
+      ]
+    },
+    "reasons": [
+      { "type": "down", "text": "ทราฟฟิกจาก Google ลด (AI Overviews) — ผู้ใช้สหรัฐฯ −5% QoQ" },
+      { "type": "down", "text": "โบรกลดเป้า — Piper Sandler $145→$135, Needham $150→$110" },
+      { "type": "up", "text": "งบ Q4 ยืนยันรายได้ทะลุ $1,000M และ EPS ~$1.82" },
+      { "type": "up", "text": "ซื้อหุ้นคืนต่อ — Q3 ซื้อเฉลี่ย $149.81" }
+    ],
+    "peers": [
+      { "ticker": "META", "note": "โฆษณาดิจิทัล" },
+      { "ticker": "GOOGL", "note": "โฆษณา + AI" }
+    ],
+    "sources": [
+      { "name": "public.com" },
+      { "name": "BigGo Finance" },
+      { "name": "Investing.com" },
+      { "name": "Simply Wall St" },
+      { "name": "TokenPost" }
+    ]
+  }
+}

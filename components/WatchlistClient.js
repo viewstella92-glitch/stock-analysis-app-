@@ -1,0 +1,108 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
+const COLORS = ['#6d4aff', '#8fc7ff', '#ffe066', '#ff8a7a', '#b9a6ff', '#d4ff4f'];
+
+function fmtPrice(v) {
+  return v === null || v === undefined ? '—' : '$' + v.toFixed(2);
+}
+function fmtPct(v) {
+  if (v === null || v === undefined) return '';
+  return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '% วันนี้';
+}
+
+export default function WatchlistClient({ items, canAdd }) {
+  const [filter, setFilter] = useState('all');
+  const [q, setQ] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [msg, setMsg] = useState('');
+  const router = useRouter();
+
+  const filters = [
+    { k: 'all', label: 'ทั้งหมด' },
+    { k: 'in', label: 'เข้าโซนซื้อ' },
+    { k: 'opportunity', label: 'โอกาส' },
+    { k: 'trap', label: 'กับดัก' },
+  ];
+  const shown = items.filter((i) => {
+    if (q && !i.ticker.includes(q.toUpperCase()) && !(i.name || '').toUpperCase().includes(q.toUpperCase())) return false;
+    if (filter === 'in') return i.status === 'in';
+    if (filter === 'opportunity' || filter === 'trap') return i.verdict === filter;
+    return true;
+  });
+
+  async function add(e) {
+    e.preventDefault();
+    const t = q.trim().toUpperCase();
+    if (!t) return;
+    setAdding(true);
+    setMsg('');
+    const res = await fetch('/api/stocks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticker: t }) });
+    const data = await res.json().catch(() => ({}));
+    setAdding(false);
+    if (!res.ok) return setMsg(data.error || 'เพิ่มหุ้นไม่สำเร็จ');
+    setQ('');
+    router.refresh();
+  }
+
+  const exact = q && items.some((i) => i.ticker === q.trim().toUpperCase());
+
+  return (
+    <>
+      <form onSubmit={add} style={{ padding: '14px 16px 0', display: 'flex', gap: 8 }}>
+        <label htmlFor="q" className="sr-only">ค้นหาหรือเพิ่มหุ้น</label>
+        <input id="q" className="input" placeholder="ค้นหา หรือพิมพ์ชื่อย่อเพื่อเพิ่ม เช่น NVDA" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        {canAdd && q && !exact && (
+          <button className="btn-ghost" style={{ height: 48, background: 'var(--violet)', color: '#fff' }} disabled={adding}>
+            {adding ? '…' : 'เพิ่ม'}
+          </button>
+        )}
+      </form>
+      {msg && <p className="warn" style={{ margin: '8px 16px 0' }}>{msg}</p>}
+
+      <div style={{ display: 'flex', gap: 8, padding: '12px 16px', overflowX: 'auto' }}>
+        {filters.map((f) => (
+          <button key={f.k} className={'chip' + (filter === f.k ? ' active' : '')} onClick={() => setFilter(f.k)}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 16px' }}>
+        {shown.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>ยังไม่มีหุ้นในหมวดนี้</p>}
+        {shown.map((s, idx) => {
+          const color = COLORS[idx % COLORS.length];
+          const darkText = ['#ffe066', '#d4ff4f', '#8fc7ff'].includes(color);
+          const inZone = s.status === 'in';
+          return (
+            <Link
+              key={s.ticker}
+              href={`/stock/${s.ticker}`}
+              className="card-flat"
+              style={{ textDecoration: 'none', padding: '12px 14px', display: 'flex', gap: 12, alignItems: 'center', boxShadow: inZone ? 'var(--shadow)' : 'none' }}
+            >
+              <span className="logo-tile" style={{ background: color, color: darkText ? 'var(--ink)' : '#fff' }}>{s.ticker[0]}</span>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <span style={{ fontSize: 16, fontWeight: 700 }}>{s.ticker}</span>
+                  <span className="num" style={{ fontSize: 16, fontWeight: 700 }}>{fmtPrice(s.price)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <span className="tag" style={{ fontWeight: 700, background: inZone ? 'var(--lime)' : s.verdict === 'trap' ? 'var(--down-bg)' : '#edeaf5' }}>
+                    {s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}{inZone ? ' · ในโซนซื้อ' : ''}
+                  </span>
+                  <span className="num" style={{ fontSize: 12, fontWeight: 600, color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct)}</span>
+                </div>
+                <span className="num muted" style={{ fontSize: 12 }}>
+                  {s.name}{s.zone ? ` · โซน $${s.zone.low}–${s.zone.high}` : ''}
+                </span>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </>
+  );
+}

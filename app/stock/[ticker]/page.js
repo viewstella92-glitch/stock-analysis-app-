@@ -1,0 +1,351 @@
+import Link from 'next/link';
+import BottomNav from '@/components/BottomNav';
+import PriceChart from '@/components/PriceChart';
+import { getStock } from '@/lib/stocks';
+import { getStockFacts } from '@/lib/facts';
+import { getMetrics } from '@/lib/finnhub';
+import { money, bigMoney, pct, thDate, thTime, thMonth, zoneStatus } from '@/lib/format';
+
+export const dynamic = 'force-dynamic';
+
+const STATUS = {
+  wait: { label: 'รอ', bg: 'var(--yellow)' },
+  pass: { label: 'ผ่าน', bg: 'var(--lime)' },
+  fail: { label: 'ไม่ผ่าน', bg: 'var(--down-bg)' },
+};
+
+function Metric({ label, value, sub, subColor, bg, source }) {
+  return (
+    <div className="card-flat" style={{ background: bg || 'var(--surface)', borderRadius: 18, padding: 12, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--ink-2)' }}>{label}</span>
+      <span className="num" style={{ fontSize: 22, fontWeight: 800 }}>{value}</span>
+      {sub && <span className="num" style={{ fontSize: 12, fontWeight: 600, color: subColor || 'var(--ink-2)' }}>{sub}</span>}
+      {source && <span className="source">{source}</span>}
+    </div>
+  );
+}
+
+function ZoneBar({ zones, price }) {
+  const list = ['bear', 'accumulate', 'base', 'bull'].map((k) => zones[k] && { k, ...zones[k] }).filter(Boolean);
+  if (!list.length) return null;
+  let lo = Math.min(...list.map((z) => z.low), price || Infinity);
+  let hi = Math.max(...list.map((z) => z.high), price || 0);
+  const span = hi - lo;
+  lo -= span * 0.05;
+  hi += span * 0.05;
+  const pos = (v) => ((v - lo) / (hi - lo)) * 100;
+  const color = { bear: '#ff8a7a', accumulate: '#d4ff4f', base: '#8fc7ff', bull: '#b9a6ff' };
+  return (
+    <div style={{ position: 'relative', height: 64 }} aria-hidden="true">
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 30, height: 14, borderRadius: 7, background: '#edeaf5', border: '2px solid var(--ink)' }} />
+      {list.map((z) => (
+        <div
+          key={z.k}
+          style={{
+            position: 'absolute', left: `${pos(z.low)}%`, width: `${Math.max(2, pos(z.high) - pos(z.low))}%`,
+            top: z.k === 'accumulate' ? 26 : 32, height: z.k === 'accumulate' ? 22 : 14, borderRadius: 6, background: color[z.k],
+            border: z.k === 'accumulate' ? '2px solid var(--ink)' : 'none',
+          }}
+        />
+      ))}
+      {price && (
+        <div style={{ position: 'absolute', left: `${pos(price)}%`, top: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', transform: 'translateX(-50%)' }}>
+          <span className="num" style={{ fontSize: 11, fontWeight: 700, background: 'var(--ink)', color: '#fff', padding: '2px 8px', borderRadius: 8, whiteSpace: 'nowrap' }}>ตอนนี้ {money(price)}</span>
+          <span style={{ width: 3, height: 40, background: 'var(--ink)' }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RecoveryTimeline({ recovery, earningsDate }) {
+  const now = new Date();
+  const startY = now.getUTCFullYear();
+  const startM = now.getUTCMonth();
+  const [fy, fm] = recovery.from.split('-').map(Number);
+  const [ty, tm] = recovery.to.split('-').map(Number);
+  const idx = (y, m) => (y - startY) * 12 + (m - 1 - startM);
+  const fromI = idx(fy, fm);
+  const toI = idx(ty, tm);
+  const count = Math.min(12, Math.max(toI + 1, 4));
+  const eI = earningsDate ? idx(Number(earningsDate.slice(0, 4)), Number(earningsDate.slice(5, 7))) : -1;
+  const cells = Array.from({ length: count }, (_, i) => ({
+    i,
+    m: thMonth(startM + i),
+    band: i >= fromI && i <= toI,
+    mark: i === 0 || i === eI,
+  }));
+  const monthsAway = [Math.max(0, fromI), Math.max(0, toI)];
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 26, fontWeight: 800 }}>
+          {thMonth(fm - 1)} {fy !== ty ? fy : ''} – {thMonth(tm - 1)} {ty}
+        </span>
+        <span className="muted" style={{ fontSize: 13 }}>
+          {toI < 0 ? 'เลยช่วงที่คาดไว้แล้ว — ควรวิเคราะห์ใหม่' : `อีก ${monthsAway[0]}–${monthsAway[1]} เดือน`}
+        </span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
+        {cells.map((c) => (
+          <div key={c.i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <div style={{ width: '100%', height: 14, background: c.band ? 'var(--lime)' : '#edeaf5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {c.mark && <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--ink)' }} />}
+            </div>
+            <span style={{ fontSize: 11, fontWeight: c.mark ? 700 : 400 }}>{c.m}</span>
+          </div>
+        ))}
+      </div>
+      <div className="muted" style={{ display: 'flex', gap: 12, fontSize: 11, flexWrap: 'wrap' }}>
+        <span>● {thMonth(startM)} = ตอนนี้</span>
+        {eI >= 0 && eI < count && <span>● {thDate(earningsDate, { year: false })} = วันประกาศงบ</span>}
+        <span style={{ background: 'var(--lime)', color: 'var(--ink)', padding: '0 6px', borderRadius: 4 }}>ช่วงคาดฟื้น</span>
+      </div>
+    </>
+  );
+}
+
+export default async function StockPage({ params }) {
+  const ticker = params.ticker.toUpperCase();
+  const [stock, facts] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker)]);
+  const a = stock && stock.analysis && stock.analysis.verdict ? stock.analysis : null;
+  const q = facts.quote;
+  const s = facts.sec;
+  const price = q ? q.price : null;
+  const status = a ? zoneStatus(price, a.zones) : null;
+  const peers = a && a.peers ? await Promise.all(a.peers.map(async (p) => ({ ...p, m: await getMetrics(p.ticker) }))) : [];
+
+  // Is the analysis stale?
+  const staleReasons = [];
+  if (a && price && a.analyzedPrice && Math.abs(price - a.analyzedPrice) / a.analyzedPrice > 0.15) {
+    staleReasons.push(`ราคาเปลี่ยนจากตอนวิเคราะห์ (${money(a.analyzedPrice)}) เกิน 15%`);
+  }
+  if (a && s && s.filed && a.analyzedAt && s.filed > a.analyzedAt) staleReasons.push(`มีงบใหม่ยื่นเมื่อ ${thDate(s.filed)} หลังวันที่วิเคราะห์`);
+
+  const quoteOld = q && q.time && Date.now() - new Date(q.time).getTime() > 4 * 86400000;
+  const plan = a && a.plan;
+  const rr = plan && plan.entry > plan.stop ? (plan.target - plan.entry) / (plan.entry - plan.stop) : null;
+
+  return (
+    <main className="screen">
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 16px 4px' }}>
+        <Link href="/" className="icon-btn" aria-label="กลับไปหน้ารายการ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, background: '#fff', border: '2px solid var(--ink)', padding: '6px 12px', borderRadius: 999 }}>
+          <span style={{ width: 8, height: 8, borderRadius: 4, background: quoteOld || !q ? '#9c97b0' : '#12b76a' }} />
+          <span>{q ? `ราคา ณ ${thTime(q.time)}` : 'ไม่มีข้อมูลราคา'}</span>
+        </div>
+        <Link href={`/stock/${ticker}/edit`} className="icon-btn" aria-label="แก้ไขบทวิเคราะห์" style={{ background: 'var(--yellow)' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+        </Link>
+      </header>
+
+      <section style={{ padding: '14px 20px 0', position: 'relative' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span className="logo-tile" style={{ width: 40, height: 40 }}>{ticker[0]}</span>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, lineHeight: 1.1 }}>{ticker}</h1>
+            <span className="muted" style={{ fontSize: 13 }}>
+              {(facts.profile && facts.profile.name) || (stock && stock.name) || ''}{facts.profile && facts.profile.exchange ? ` · ${facts.profile.exchange.split(' ')[0]}` : ''}
+            </span>
+          </div>
+        </div>
+        <div className="num" style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.1, marginTop: 8, letterSpacing: -1 }}>{money(price)}</div>
+        {q && (
+          <div className="num" style={{ display: 'flex', gap: 8, fontSize: 13, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: q.change >= 0 ? 'var(--up-bg)' : 'var(--down-bg)', color: q.change >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>
+              {q.change >= 0 ? '▲' : '▼'} {pct(q.changePct, 2)} วันนี้
+            </span>
+            {facts.metrics && facts.metrics.ytdReturn != null && <span className="muted">ตั้งแต่ต้นปี {pct(facts.metrics.ytdReturn)}</span>}
+          </div>
+        )}
+        {status === 'in' && (
+          <span className="sticker" style={{ position: 'absolute', right: 18, top: 70, transform: 'rotate(6deg)' }}>อยู่ใน<br />โซนซื้อ!</span>
+        )}
+        <p className="source" style={{ margin: '6px 0 0' }}>ราคา: Finnhub{quoteOld ? ' · ข้อมูลเก่ากว่า 4 วัน' : ''}</p>
+      </section>
+
+      <section className="card" style={{ margin: '16px 16px 0', padding: '14px 14px 12px' }}>
+        <PriceChart history={facts.history} zone={a && a.zones ? a.zones.accumulate : null} />
+      </section>
+
+      <nav className="jump" aria-label="ไปที่หัวข้อ">
+        {a && <a className="chip active" href="#verdict">สรุป</a>}
+        {a && <a className="chip" href="#zone">โซนราคา</a>}
+        {a && a.recovery && <a className="chip" href="#recovery">ช่วงฟื้นตัว</a>}
+        <a className="chip" href="#numbers">ตัวเลข</a>
+        {a && <a className="chip" href="#why">ทำไมร่วง</a>}
+      </nav>
+
+      {!a && (
+        <section className="card section">
+          <h2 className="h3">ยังไม่มีบทวิเคราะห์</h2>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>หุ้นนี้มีแค่ตัวเลขจริงจากแหล่งข้อมูล กดปุ่มด้านล่างเพื่อใส่คำตัดสิน โซนราคา และช่วงที่คาดว่าจะฟื้นตัว</p>
+          <Link className="btn-primary" href={`/stock/${ticker}/edit`}>เขียนบทวิเคราะห์</Link>
+        </section>
+      )}
+
+      {a && staleReasons.length > 0 && (
+        <div className="warn" style={{ margin: '6px 16px 0' }}>
+          บทวิเคราะห์อาจล้าสมัย: {staleReasons.join(' · ')} — <Link href={`/stock/${ticker}/edit`}>อัพเดต</Link>
+        </div>
+      )}
+
+      {a && (
+        <section id="verdict" className="section" style={{ marginTop: 10, borderRadius: 22, background: a.verdict === 'trap' ? 'var(--down-bg)' : a.verdict === 'opportunity' ? 'var(--lime)' : 'var(--sky)', border: '2px solid var(--ink)', boxShadow: 'var(--shadow)', gap: 10 }}>
+          <div className="section-head">
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, background: 'var(--ink)', color: a.verdict === 'opportunity' ? 'var(--lime)' : '#fff', padding: '3px 10px', borderRadius: 999 }}>ความเห็น · คำตัดสิน</span>
+            {a.confidence && <span style={{ fontSize: 12, fontWeight: 500 }}>มั่นใจ {a.confidence}</span>}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ width: 52, height: 52, borderRadius: 26, background: 'var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+              {a.verdict === 'trap' ? (
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff8a7a" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              ) : (
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d4ff4f" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+              )}
+            </span>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 28, fontWeight: 800, lineHeight: 1.1 }}>{a.verdictLabel}</h2>
+              {a.verdictSub && <span style={{ fontSize: 13, fontWeight: 500 }}>{a.verdictSub}</span>}
+            </div>
+          </div>
+          {a.summary && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{a.summary}</p>}
+          <span style={{ fontSize: 11, color: 'var(--ink-2)' }}>วิเคราะห์เมื่อ {thDate(a.analyzedAt)}{a.analyzedPrice ? ` ที่ราคา ${money(a.analyzedPrice)}` : ''}</span>
+        </section>
+      )}
+
+      {a && a.zones && (
+        <section id="zone" className="card section">
+          <div className="section-head">
+            <h2 className="h3">โซนราคา & เป้า 12 เดือน</h2>
+            <span className="tag tag-opinion">ความเห็น</span>
+          </div>
+          <ZoneBar zones={a.zones} price={price} />
+          <div className="grid-3">
+            {[
+              ['Bear', a.zones.bear, 'var(--down-bg)'],
+              ['Base', a.zones.base, 'var(--sky)'],
+              ['Bull', a.zones.bull, 'var(--violet-soft)'],
+            ].filter(([, z]) => z).map(([name, z, bg]) => (
+              <div key={name} className="card-flat" style={{ borderRadius: 16, padding: 10, background: bg, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 12, fontWeight: 700 }}>{name}</span>
+                <span className="num" style={{ fontSize: 16, fontWeight: 800 }}>${z.low}–{z.high}</span>
+                {z.note && <span style={{ fontSize: 11, lineHeight: 1.4, color: 'var(--ink-2)' }}>{z.note}</span>}
+              </div>
+            ))}
+          </div>
+          {rr && (
+            <div style={{ background: 'var(--bg)', borderRadius: 14, padding: '10px 12px', fontSize: 13, lineHeight: 1.5 }}>
+              ซื้อ ${plan.entry} · ตัดขาดทุน ${plan.stop} · เป้า ${plan.target} = <b>Risk/Reward 1 : {rr.toFixed(1)}</b>
+            </div>
+          )}
+          <Link href={`/alerts?ticker=${ticker}`} className="btn-primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21h4" /></svg>
+            แจ้งฉันเมื่อราคาเข้าโซน
+          </Link>
+        </section>
+      )}
+
+      {a && a.recovery && a.recovery.from && a.recovery.to && (
+        <section id="recovery" className="card section">
+          <div className="section-head">
+            <h2 className="h3">ช่วงที่คาดว่าจะฟื้นตัว</h2>
+            <span className="tag tag-opinion">ความเห็น</span>
+          </div>
+          <RecoveryTimeline recovery={a.recovery} earningsDate={facts.earnings && facts.earnings.date} />
+          {a.recovery.why && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--ink-2)' }}>{a.recovery.why}</p>}
+          {a.recovery.conditions && a.recovery.conditions.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>ราคาจะฟื้นได้ถ้า…</span>
+              {a.recovery.conditions.map((c, i) => {
+                const st = STATUS[c.status] || STATUS.wait;
+                return (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 14, background: 'var(--bg)' }}>
+                    <span style={{ fontSize: 14, lineHeight: 1.45, flex: 1 }}>{c.text}</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: st.bg, border: '2px solid var(--ink)', whiteSpace: 'nowrap' }}>{st.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {facts.earnings && (
+            <span className="source">งบครั้งถัดไป: {thDate(facts.earnings.date)} (Finnhub){facts.earnings.revenueEstimate ? ` · คาดรายได้ ${bigMoney(facts.earnings.revenueEstimate)}` : ''}</span>
+          )}
+        </section>
+      )}
+
+      <section id="numbers" style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="section-head" style={{ margin: '0 4px' }}>
+          <h2 className="h3">ตัวเลขสำคัญ</h2>
+          <span className="tag tag-fact">ข้อเท็จจริง{s && s.period ? ` · งวด ${thDate(s.period)}` : ''}</span>
+        </div>
+        {!s && <p className="warn" style={{ margin: 0 }}>ดึงงบจาก SEC ไม่ได้ (หุ้นนี้อาจไม่ได้ยื่นงบกับ SEC)</p>}
+        <div className="grid-2">
+          <Metric
+            label="P/E ย้อนหลัง 12 เดือน"
+            value={facts.pe ? `${facts.pe.val.toFixed(1)}x` : '—'}
+            sub={facts.pe && facts.pe.check ? (facts.pe.check.ok ? `✓ ตรงกับ Finnhub (${facts.pe.check.other.toFixed(1)}x)` : `ต่างจาก Finnhub (${facts.pe.check.other.toFixed(1)}x)`) : null}
+            subColor={facts.pe && facts.pe.check && !facts.pe.check.ok ? 'var(--down-text)' : 'var(--up-text)'}
+            source={facts.pe ? facts.pe.source : null}
+          />
+          {s && s.revenue && <Metric label="รายได้ (ไตรมาส)" value={bigMoney(s.revenue.val)} sub={s.revenue.yoy !== null ? `${pct(s.revenue.yoy)} YoY` : null} subColor={s.revenue.yoy >= 0 ? 'var(--up-text)' : 'var(--down-text)'} bg={s.revenue.yoy >= 0 ? 'var(--up-bg)' : 'var(--down-bg)'} source={s.source} />}
+          {s && s.netIncome && <Metric label="กำไรสุทธิ (ไตรมาส)" value={bigMoney(s.netIncome.val)} sub={s.netIncome.yoy !== null ? `${pct(s.netIncome.yoy)} YoY` : null} subColor={s.netIncome.yoy >= 0 ? 'var(--up-text)' : 'var(--down-text)'} bg={s.netIncome.yoy >= 0 ? 'var(--up-bg)' : 'var(--down-bg)'} source={s.source} />}
+          {s && s.grossMargin && <Metric label="Gross Margin" value={`${s.grossMargin.pct.toFixed(1)}%`} source={s.source} />}
+          {s && s.fcf && <Metric label="Free Cash Flow (ไตรมาส)" value={bigMoney(s.fcf.val)} sub={s.fcf.yoy !== null ? `${pct(s.fcf.yoy)} YoY` : null} subColor={s.fcf.yoy >= 0 ? 'var(--up-text)' : 'var(--down-text)'} source={`${s.source} · กระแสเงินสดดำเนินงาน − CapEx`} />}
+          {s && s.cash && <Metric label={s.cash.includesSecurities ? 'เงินสด + หลักทรัพย์' : 'เงินสด'} value={bigMoney(s.cash.val)} sub={s.debt && !s.debt.notReported ? `หนี้ระยะยาว ${bigMoney(s.debt.val)}` : 'ไม่มีหนี้ระยะยาวในงบ'} source={`${s.source} · ณ ${thDate(s.cash.end)}`} />}
+        </div>
+        {s && <a className="source" href={s.url} target="_blank" rel="noreferrer">ดูงบต้นฉบับที่ SEC (ยื่นเมื่อ {thDate(s.filed)}) ↗</a>}
+
+        {peers.length > 0 && (
+          <div className="card-flat" style={{ padding: '4px 14px' }}>
+            <div className="row-dash">
+              <span style={{ fontSize: 14, fontWeight: 700, minWidth: 56 }}>{ticker}</span>
+              <span className="muted" style={{ fontSize: 12, flex: 1 }}>หุ้นตัวนี้</span>
+              <span className="num" style={{ fontSize: 14, fontWeight: 700 }}>P/E {facts.pe ? facts.pe.val.toFixed(1) + 'x' : '—'}</span>
+            </div>
+            {peers.map((p) => (
+              <Link key={p.ticker} href={`/stock/${p.ticker}`} className="row-dash" style={{ textDecoration: 'none' }}>
+                <span style={{ fontSize: 14, fontWeight: 700, minWidth: 56 }}>{p.ticker}</span>
+                <span className="muted" style={{ fontSize: 12, flex: 1 }}>{p.note}</span>
+                <span className="num" style={{ fontSize: 14, fontWeight: 700 }}>P/E {p.m && p.m.peTTM ? p.m.peTTM.toFixed(1) + 'x' : '—'}</span>
+              </Link>
+            ))}
+            <p className="source" style={{ margin: '0 0 8px' }}>P/E หุ้นเทียบ: Finnhub</p>
+          </div>
+        )}
+      </section>
+
+      {a && a.reasons && a.reasons.length > 0 && (
+        <section id="why" style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="section-head" style={{ margin: '0 4px' }}>
+            <h2 className="h3">ทำไมหุ้นร่วง & อะไรจะพลิก</h2>
+            <span className="tag tag-opinion">ความเห็น</span>
+          </div>
+          {a.reasons.map((r, i) => (
+            <div key={i} className="card-flat" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 14px' }}>
+              <span className="tag" style={{ fontWeight: 700, background: r.type === 'up' ? 'var(--lime)' : 'var(--down-bg)' }}>{r.type === 'up' ? 'จะพลิกถ้า' : 'ร่วงเพราะ'}</span>
+              <span style={{ fontSize: 14, lineHeight: 1.5 }}>{r.text}</span>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {a && a.sources && a.sources.length > 0 && (
+        <section style={{ padding: '18px 20px 0', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <span className="source">ที่มาของบทวิเคราะห์:</span>
+          {a.sources.map((src, i) =>
+            src.url ? (
+              <a key={i} href={src.url} target="_blank" rel="noreferrer" className="tag" style={{ border: '1.5px solid var(--ink)', textDecoration: 'none' }}>{src.name}</a>
+            ) : (
+              <span key={i} className="tag" style={{ border: '1.5px solid var(--ink)' }}>{src.name}</span>
+            )
+          )}
+        </section>
+      )}
+      <p className="source" style={{ margin: '12px 20px 0' }}>ข้อมูลเพื่อประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
+      <BottomNav active="stocks" />
+    </main>
+  );
+}
