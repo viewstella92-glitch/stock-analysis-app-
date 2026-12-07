@@ -8,7 +8,7 @@ export const maxDuration = 60;
 // Short news for the home page stories bar.
 export async function GET() {
   const { items } = await getHomeItems();
-  const data = await getStories(items.map((i) => i.ticker));
+  const data = await getStories(items.map((i) => ({ ticker: i.ticker, name: i.name })));
   const byTicker = Object.fromEntries(items.map((i) => [i.ticker, i]));
   const stocks = data.stocks.map((g) => {
     const it = byTicker[g.ticker] || {};

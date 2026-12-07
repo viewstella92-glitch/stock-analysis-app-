@@ -46,7 +46,7 @@ export async function GET() {
 
   let mood = { good: 0, bad: 0, neutral: 0 };
   try {
-    const news = await getStories(items.map((i) => i.ticker));
+    const news = await getStories(items.map((i) => ({ ticker: i.ticker, name: i.name })));
     for (const g of news.stocks) for (const n of g.items) mood[n.mood] = (mood[n.mood] || 0) + 1;
   } catch {
     mood = null;

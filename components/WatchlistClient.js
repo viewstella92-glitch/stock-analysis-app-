@@ -23,7 +23,7 @@ function gaugeFill(s) {
 function ZoneGauge({ s, inZone }) {
   const fill = gaugeFill(s);
   if (fill === null) return null;
-  const label = inZone ? (s.status === 'below' ? 'ต่ำกว่าโซนซื้อ 🎯' : 'อยู่ในโซนซื้อ 🎉') : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
+  const label = inZone ? (s.status === 'below' ? 'ต่ำกว่าโซนซื้อ 🎯' : 'อยู่ในโซนซื้อ 🎉') : s.zoneDist >= 100 ? `ห่างโซนซื้อ ${Math.round(s.zoneDist).toLocaleString('en-US')}%` : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} aria-label={label}>
       <div className={'gauge' + (fill === 1 ? ' full' : '')} style={{ flex: 1 }}>
