@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PushToggle from './PushToggle';
 
-const KIND = { zone: 'เข้าโซน', support: 'หลุดแนวรับ', target: 'ถึงเป้า' };
+const KIND = { zone: 'เข้าโซน', support: 'หลุดแนวรับ', target: 'ถึงเป้า', verdict: 'คำตัดสินเปลี่ยน' };
 
 function when(iso) {
   return new Date(iso).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -15,7 +15,8 @@ export default function AlertsClient({ options, initialTicker, price }) {
   const opt = useMemo(() => options.find((o) => o.ticker === ticker) || { zones: {} }, [options, ticker]);
 
   const presets = [
-    opt.zones.accumulate && { id: 'acc', name: 'โซนสะสม', hint: opt.zones.accumulate.note || 'จากบทวิเคราะห์', z: opt.zones.accumulate, chip: 'var(--lime)' },
+    opt.hasAuto && opt.zones.accumulate && { id: 'auto', name: 'โซนสะสมอัตโนมัติ', hint: 'ปรับตามข้อมูลล่าสุดเอง (แนะนำ)', z: opt.zones.accumulate, chip: 'var(--lime)' },
+    !opt.hasAuto && opt.zones.accumulate && { id: 'acc', name: 'โซนสะสม', hint: opt.zones.accumulate.note || 'จากบทวิเคราะห์', z: opt.zones.accumulate, chip: 'var(--lime)' },
     opt.zones.bear && { id: 'bear', name: 'โซน Bear', hint: opt.zones.bear.note || 'ถ้าราคาลงลึก', z: opt.zones.bear, chip: 'var(--down-bg)' },
     { id: 'custom', name: 'กำหนดเอง', hint: 'พิมพ์ราคาเองด้านล่าง', z: null, chip: '#edeaf5' },
   ].filter(Boolean);
@@ -44,7 +45,7 @@ export default function AlertsClient({ options, initialTicker, price }) {
     setTicker(t);
     const o = options.find((x) => x.ticker === t);
     const z = o && o.zones.accumulate;
-    setPreset(z ? 'acc' : 'custom');
+    setPreset(z ? (o.hasAuto ? 'auto' : 'acc') : 'custom');
     setLow(z ? String(z.low) : '');
     setHigh(z ? String(z.high) : '');
     router.replace(`/alerts?ticker=${t}`, { scroll: false });
@@ -67,7 +68,7 @@ export default function AlertsClient({ options, initialTicker, price }) {
         ticker, zone_low: low, zone_high: high, zone_label: p ? p.name : 'โซนซื้อ',
         notify_support: useSupport && support ? support : null,
         notify_target: useTarget && target ? target : null,
-        channels: ['app', 'push'], frequency: freq,
+        channels: ['app', 'push'], frequency: freq, zone_mode: preset === 'auto' ? 'auto' : 'fixed',
       }),
     });
     const d = await res.json().catch(() => ({}));
@@ -188,7 +189,7 @@ export default function AlertsClient({ options, initialTicker, price }) {
           return (
             <div key={a.id} className="card-flat" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, background: inZone ? 'var(--lime)' : '#fff', opacity: a.active ? 1 : 0.6 }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 15, fontWeight: 700 }}>{a.ticker} <span className="num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>${Number(a.zone_low)}–{Number(a.zone_high)}</span></div>
+                <div style={{ fontSize: 15, fontWeight: 700 }}>{a.ticker} <span className="num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>${Number(a.zone_low)}–{Number(a.zone_high)}</span>{a.zone_mode === 'auto' && <span className="tag tag-opinion" style={{ marginLeft: 6 }}>ปรับอัตโนมัติ</span>}</div>
                 <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>
                   {!a.active ? 'ปิดอยู่' : inZone ? 'อยู่ในโซนแล้ว!' : 'รอราคาเข้าโซน'}
                   {a.last_price ? ` · ล่าสุด $${Number(a.last_price).toFixed(2)} (${when(a.last_checked_at)})` : ' · ยังไม่ได้เช็ค'}

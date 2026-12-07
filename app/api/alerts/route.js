@@ -36,6 +36,7 @@ export async function POST(req) {
     notify_target: b.notify_target ? Number(b.notify_target) : null,
     channels,
     frequency: b.frequency === 'once' ? 'once' : 'every',
+    zone_mode: b.zone_mode === 'auto' ? 'auto' : 'fixed',
     active: true,
   };
   try {

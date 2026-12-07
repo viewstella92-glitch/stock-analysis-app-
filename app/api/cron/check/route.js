@@ -26,6 +26,14 @@ export async function GET(req) {
   const quotes = {};
   for (const t of tickers) quotes[t] = await getQuote(t, { fresh: true });
 
+  // Alerts in 'auto' mode follow the stock's current automatic buy zone.
+  const autoZones = {};
+  const autoTickers = [...new Set(alerts.filter((a) => a.zone_mode === 'auto').map((a) => a.ticker))];
+  if (autoTickers.length) {
+    const rows = await db.select('sa_stocks', `select=ticker,auto&ticker=in.(${autoTickers.map(encodeURIComponent).join(',')})`);
+    for (const r of rows) if (r.auto && r.auto.zones && r.auto.zones.accumulate) autoZones[r.ticker] = r.auto.zones.accumulate;
+  }
+
   const results = [];
   for (const a of alerts) {
     const q = quotes[a.ticker];
@@ -34,11 +42,16 @@ export async function GET(req) {
       continue;
     }
     const p = q.price;
+    if (a.zone_mode === 'auto' && autoZones[a.ticker]) {
+      a.zone_low = autoZones[a.ticker].low;
+      a.zone_high = autoZones[a.ticker].high;
+    }
     const prev = a.state || {};
     const lastSent = prev.lastSent || {};
     const now = Date.now();
     const state = {
-      inZone: p >= Number(a.zone_low) && p <= Number(a.zone_high),
+      // auto zones: anything at or below the top of the buy zone counts (below = even cheaper)
+      inZone: a.zone_mode === 'auto' ? p <= Number(a.zone_high) : p >= Number(a.zone_low) && p <= Number(a.zone_high),
       belowSupport: a.notify_support ? p <= Number(a.notify_support) : false,
       aboveTarget: a.notify_target ? p >= Number(a.notify_target) : false,
       lastSent: { ...lastSent },
@@ -70,6 +83,7 @@ export async function GET(req) {
     }
 
     const patch = { state, last_price: p, last_checked_at: new Date().toISOString() };
+    if (a.zone_mode === 'auto') Object.assign(patch, { zone_low: a.zone_low, zone_high: a.zone_high });
     if (a.frequency === 'once' && fired.includes('zone')) patch.active = false;
     await db.update('sa_alerts', `id=eq.${a.id}`, patch);
     results.push({ id: a.id, ticker: a.ticker, price: p, fired });

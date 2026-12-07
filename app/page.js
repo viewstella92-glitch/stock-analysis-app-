@@ -17,7 +17,7 @@ export default async function Home() {
   const quotes = await Promise.all(stocks.map((s) => getQuote(s.ticker)));
   const items = stocks.map((s, i) => {
     const q = quotes[i];
-    const a = s.analysis || null;
+    const a = s.auto || s.analysis || null; // automatic analysis first
     return {
       ticker: s.ticker,
       name: s.name,
@@ -27,9 +27,10 @@ export default async function Home() {
       verdictLabel: a ? a.verdictLabel : null,
       zone: a && a.zones && a.zones.accumulate ? a.zones.accumulate : null,
       status: q && a ? zoneStatus(q.price, a.zones) : null,
+      auto: Boolean(s.auto),
     };
   });
-  const inZone = items.filter((i) => i.status === 'in').length;
+  const inZone = items.filter((i) => i.status === 'in' || (i.auto && i.status === 'below')).length;
   const opp = items.filter((i) => i.verdict === 'opportunity').length;
   const hour = Number(new Date().toLocaleString('en-US', { timeZone: 'Asia/Bangkok', hour: 'numeric', hour12: false }));
   const greet = hour < 12 ? 'สวัสดีตอนเช้า' : hour < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';

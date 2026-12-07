@@ -5,7 +5,9 @@
 create table if not exists public.sa_stocks (
   ticker text primary key,
   name text,
-  analysis jsonb,
+  analysis jsonb,            -- your own write-up (optional)
+  auto jsonb,                -- automatic analysis, recomputed from live data
+  auto_at timestamptz,
   sort int default 0,
   created_at timestamptz default now(),
   updated_at timestamptz default now()
@@ -21,6 +23,7 @@ create table if not exists public.sa_alerts (
   notify_target numeric,
   channels text[] not null default '{app,push}',
   frequency text not null default 'every' check (frequency in ('once', 'every')),
+  zone_mode text not null default 'fixed' check (zone_mode in ('fixed', 'auto')),
   active boolean not null default true,
   state jsonb not null default '{}',
   last_price numeric,

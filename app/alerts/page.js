@@ -11,9 +11,10 @@ export default async function AlertsPage({ searchParams }) {
   const quote = selected ? await getQuote(selected) : null;
   const options = stocks.map((s) => ({
     ticker: s.ticker,
-    verdictLabel: s.analysis && s.analysis.verdictLabel,
-    zones: (s.analysis && s.analysis.zones) || {},
-    plan: (s.analysis && s.analysis.plan) || null,
+    verdictLabel: (s.auto && s.auto.verdictLabel) || (s.analysis && s.analysis.verdictLabel),
+    zones: (s.auto && s.auto.zones) || (s.analysis && s.analysis.zones) || {},
+    plan: (s.auto && s.auto.plan) || (s.analysis && s.analysis.plan) || null,
+    hasAuto: Boolean(s.auto && s.auto.zones),
   }));
 
   return (

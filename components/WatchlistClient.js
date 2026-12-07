@@ -28,7 +28,7 @@ export default function WatchlistClient({ items, canAdd }) {
   ];
   const shown = items.filter((i) => {
     if (q && !i.ticker.includes(q.toUpperCase()) && !(i.name || '').toUpperCase().includes(q.toUpperCase())) return false;
-    if (filter === 'in') return i.status === 'in';
+    if (filter === 'in') return i.status === 'in' || (i.auto && i.status === 'below');
     if (filter === 'opportunity' || filter === 'trap') return i.verdict === filter;
     return true;
   });
@@ -75,7 +75,7 @@ export default function WatchlistClient({ items, canAdd }) {
         {shown.map((s, idx) => {
           const color = COLORS[idx % COLORS.length];
           const darkText = ['#ffe066', '#d4ff4f', '#8fc7ff'].includes(color);
-          const inZone = s.status === 'in';
+          const inZone = s.status === 'in' || (s.auto && s.status === 'below');
           return (
             <Link
               key={s.ticker}
@@ -90,8 +90,8 @@ export default function WatchlistClient({ items, canAdd }) {
                   <span className="num" style={{ fontSize: 16, fontWeight: 700 }}>{fmtPrice(s.price)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <span className="tag" style={{ fontWeight: 700, background: inZone ? 'var(--lime)' : s.verdict === 'trap' ? 'var(--down-bg)' : '#edeaf5' }}>
-                    {s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}{inZone ? ' · ในโซนซื้อ' : ''}
+                  <span className="tag" style={{ fontWeight: 700, background: inZone ? 'var(--lime)' : s.verdict === 'trap' ? 'var(--down-bg)' : s.verdict === 'expensive' ? 'var(--yellow)' : '#edeaf5' }}>
+                    {s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}{inZone ? (s.status === 'below' ? ' · ต่ำกว่าโซนซื้อ' : ' · ในโซนซื้อ') : ''}
                   </span>
                   <span className="num" style={{ fontSize: 12, fontWeight: 600, color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct)}</span>
                 </div>
