@@ -69,6 +69,41 @@ function ZoneBar({ zones, price }) {
   );
 }
 
+// Supports/resistances from the price history, nearest first, like a trader's chart notes.
+function SupportLadder({ levels, zone, price }) {
+  const res = (levels.resistances || []).slice(0, 2).reverse();
+  const sup = (levels.supports || []).slice(0, 4);
+  const dist = (v) => `${v >= price ? '+' : '−'}${Math.abs(((v - price) / price) * 100).toFixed(1)}%`;
+  const chip = { 'แข็งแรงมาก': 'var(--lime)', 'แข็งแรง': '#e9ffa6', 'ปานกลาง': 'var(--yellow)', 'อ่อน': '#edeaf5' };
+  const Row = ({ l, kind }) => {
+    const isZone = zone && kind === 'sup' && l.level >= zone.low - 0.01 && l.level <= zone.high + 0.01;
+    return (
+      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 14, background: isZone ? 'var(--lime)' : kind === 'res' ? 'var(--down-bg)' : 'var(--bg)', border: isZone ? '2px solid var(--ink)' : '2px solid transparent' }}>
+        <div style={{ minWidth: 86 }}>
+          <div className="num" style={{ fontSize: 17, fontWeight: 800 }}>{money(l.level)}</div>
+          <div className="num muted" style={{ fontSize: 11 }}>{dist(l.level)}</div>
+        </div>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 700 }}>{kind === 'res' ? 'แนวต้าน' : isZone ? 'แนวรับ · โซนซื้อ' : 'แนวรับ'}</span>
+            <span className="tag" style={{ background: chip[l.strength], border: '1.5px solid var(--ink)' }}>{l.strength}</span>
+          </div>
+          <span style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--ink-2)' }}>{l.why}</span>
+        </div>
+      </div>
+    );
+  };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {res.map((l) => <Row key={'r' + l.level} l={l} kind="res" />)}
+      <div className="num" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700 }}>
+        <span style={{ flex: 1, height: 2, background: 'var(--ink)' }} />ราคาตอนนี้ {money(price)}<span style={{ flex: 1, height: 2, background: 'var(--ink)' }} />
+      </div>
+      {sup.length ? sup.map((l) => <Row key={'s' + l.level} l={l} kind="sup" />) : <p className="warn" style={{ margin: 0 }}>ไม่มีแนวรับใต้ราคาในรอบ 2 ปี</p>}
+    </div>
+  );
+}
+
 function RecoveryTimeline({ recovery, earningsDate }) {
   const now = new Date();
   const startY = now.getUTCFullYear();
@@ -177,14 +212,17 @@ export default async function StockPage({ params, searchParams }) {
             {facts.metrics && facts.metrics.ytdReturn != null && <span className="muted">ตั้งแต่ต้นปี {pct(facts.metrics.ytdReturn)}</span>}
           </div>
         )}
-        {(status === 'in' || (isAuto && status === 'below')) && (
-          <span className="sticker" style={{ position: 'absolute', right: 18, top: 70, transform: 'rotate(6deg)' }}>{status === 'in' ? <>อยู่ใน<br />โซนซื้อ!</> : <>ต่ำกว่า<br />โซนซื้อ!</>}</span>
+        {status === 'in' && (
+          <span className="sticker" style={{ position: 'absolute', right: 18, top: 70, transform: 'rotate(6deg)' }}>อยู่ใน<br />โซนแนวรับ!</span>
+        )}
+        {status === 'below' && (
+          <span className="sticker" style={{ position: 'absolute', right: 18, top: 70, transform: 'rotate(6deg)', background: '#ffb3a7' }}>หลุด<br />แนวรับ!</span>
         )}
         <p className="source" style={{ margin: '6px 0 0' }}>ราคา: Finnhub{quoteOld ? ' · ข้อมูลเก่ากว่า 4 วัน' : ''}</p>
       </section>
 
       <section className="card" style={{ margin: '16px 16px 0', padding: '14px 14px 12px' }}>
-        <PriceChart history={facts.history} zone={a && a.zones ? a.zones.accumulate : null} />
+        <PriceChart history={facts.history} source={facts.historySource} zone={a && a.zones ? a.zones.accumulate : null} levels={isAuto && a.levels ? a.levels : null} />
       </section>
 
       <nav className="jump" aria-label="ไปที่หัวข้อ">
@@ -272,7 +310,50 @@ export default async function StockPage({ params, searchParams }) {
         </section>
       )}
 
-      {a && a.zones && (
+      {isAuto && (
+        <section id="zone" className="card section">
+          <div className="section-head">
+            <h2 className="h3">แนวรับ–แนวต้าน & โซนซื้อ</h2>
+            <span className="tag tag-fact">จากกราฟราคาจริง</span>
+          </div>
+          {a.zones && a.zones.accumulate ? (
+            <div className="sticker" style={{ textAlign: 'left', background: 'var(--lime)' }}>
+              โซนซื้อ ${a.zones.accumulate.low}–{a.zones.accumulate.high} ({a.zones.accumulate.strength})
+              <div style={{ fontSize: 12, fontWeight: 500, marginTop: 4 }}>{a.zones.accumulate.note}</div>
+            </div>
+          ) : (
+            <p className="warn" style={{ margin: 0, fontSize: 13 }}>ยังไม่มีโซนซื้อ: {a.zoneNote || 'ข้อมูลไม่พอ'}</p>
+          )}
+          {a.levels && <SupportLadder levels={a.levels} zone={a.zones && a.zones.accumulate} price={price} />}
+          {rr && (
+            <div style={{ background: 'var(--bg)', borderRadius: 14, padding: '10px 12px', fontSize: 13, lineHeight: 1.5 }}>
+              ซื้อ ${plan.entry} · ตัดขาดทุน ${plan.stop} ({plan.stopWhy}) · เป้า ${plan.target} ({plan.targetWhy}) = <b>Risk/Reward 1 : {rr.toFixed(1)}</b>
+            </div>
+          )}
+          {a.zones && (a.zones.base || a.zones.bull) && (
+            <div className="grid-2">
+              {[['มูลค่าเหมาะสม (Base)', a.zones.base, 'var(--sky)'], ['ถ้าตลาดกลับมาชอบ (Bull)', a.zones.bull, 'var(--violet-soft)']].filter(([, z]) => z).map(([name, z, bg]) => (
+                <div key={name} className="card-flat" style={{ borderRadius: 16, padding: 10, background: bg, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontSize: 12, fontWeight: 700 }}>{name}</span>
+                  <span className="num" style={{ fontSize: 16, fontWeight: 800 }}>${z.low}–{z.high}</span>
+                  {z.note && <span style={{ fontSize: 11, lineHeight: 1.4, color: 'var(--ink-2)' }}>{z.note}</span>}
+                </div>
+              ))}
+            </div>
+          )}
+          {a.levels && (
+            <p className="source" style={{ margin: 0 }}>
+              วิธีหา: จุดกลับตัว (swing low/high) ในกราฟรายวัน 2 ปี จัดกลุ่มระดับที่ห่างกันไม่เกิน ~0.6 ATR · ยิ่งแตะบ่อย/เคยเป็นแนวต้าน/ตรงเส้นเฉลี่ย 50–200 วัน ยิ่งแข็งแรง · ATR {money(a.levels.atr)} · MA50 {money(a.levels.ma50)} · MA200 {money(a.levels.ma200)} · ข้อมูลถึง {thDate(a.levels.asOf)} ({a.levels.source})
+            </p>
+          )}
+          <Link href={`/alerts?ticker=${ticker}`} className="btn-primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21h4" /></svg>
+            แจ้งฉันเมื่อราคาเข้าโซน
+          </Link>
+        </section>
+      )}
+
+      {!isAuto && a && a.zones && (
         <section id="zone" className="card section">
           <div className="section-head">
             <h2 className="h3">โซนราคา & เป้า 12 เดือน</h2>

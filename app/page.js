@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function Home() {
   const { stocks, items, error } = await getHomeItems();
   await saveSnapshots(items);
-  const inZoneList = items.filter((i) => i.status === 'in' || (i.auto && i.status === 'below')).map((i) => i.ticker);
+  const inZoneList = items.filter((i) => i.status === 'in').map((i) => i.ticker);
   const opp = items.filter((i) => i.verdict === 'opportunity').length;
   const greeting = bullGreeting(items);
 

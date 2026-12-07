@@ -59,7 +59,7 @@ export async function GET() {
     worst: sorted.length > 1 ? sorted[sorted.length - 1] : null,
     closest,
     moves: sorted,
-    inZone: items.filter((i) => i.status === 'in' || (i.auto && i.status === 'below')).map((i) => i.ticker),
+    inZone: items.filter((i) => i.status === 'in').map((i) => i.ticker),
     verdictChanges: Object.entries(weekChanges).map(([ticker, c]) => ({ ticker, ...c })),
     earnings: items
       .filter((i) => i.daysToEarnings !== null && i.daysToEarnings <= 14)

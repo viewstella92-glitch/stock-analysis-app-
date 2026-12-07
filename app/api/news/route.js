@@ -12,7 +12,7 @@ export async function GET() {
   const byTicker = Object.fromEntries(items.map((i) => [i.ticker, i]));
   const stocks = data.stocks.map((g) => {
     const it = byTicker[g.ticker] || {};
-    const inZone = it.status === 'in' || (it.auto && it.status === 'below');
+    const inZone = it.status === 'in';
     const near = inZone || (it.zoneDist !== null && it.zoneDist !== undefined && it.zoneDist <= 8);
     return {
       ...g,
@@ -22,6 +22,7 @@ export async function GET() {
       zone: it.zone || null,
       zoneDist: it.zoneDist ?? null,
       inZone,
+      broken: Boolean(it.broken || it.freefall),
       nearZone: near,
     };
   });

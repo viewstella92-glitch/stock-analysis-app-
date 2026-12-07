@@ -50,9 +50,9 @@ export async function GET(req) {
     const lastSent = prev.lastSent || {};
     const now = Date.now();
     const state = {
-      // auto zones: anything at or below the top of the buy zone counts (below = even cheaper)
-      inZone: a.zone_mode === 'auto' ? p <= Number(a.zone_high) : p >= Number(a.zone_low) && p <= Number(a.zone_high),
-      belowSupport: a.notify_support ? p <= Number(a.notify_support) : false,
+      // Buy zone = a support zone: inside it counts. Below it means the support broke — a warning, not "cheaper".
+      inZone: p >= Number(a.zone_low) && p <= Number(a.zone_high),
+      belowSupport: a.notify_support ? p <= Number(a.notify_support) : a.zone_mode === 'auto' ? p < Number(a.zone_low) : false,
       aboveTarget: a.notify_target ? p >= Number(a.notify_target) : false,
       lastSent: { ...lastSent },
     };
@@ -67,7 +67,8 @@ export async function GET(req) {
       });
     }
     if (state.belowSupport && !prev.belowSupport) {
-      triggers.push({ kind: 'support', subject: `${a.ticker} หลุดแนวรับ ${fmt(a.notify_support)}`, text: `ราคาตอนนี้ ${fmt(p)} — ทบทวนแผนตัดขาดทุน` });
+      const lvl = a.notify_support ? a.notify_support : a.zone_low;
+      triggers.push({ kind: 'support', subject: `${a.ticker} หลุดแนวรับ ${fmt(lvl)}`, text: `ราคาตอนนี้ ${fmt(p)} — แนวรับไม่อยู่ ทบทวนแผนก่อนซื้อเพิ่ม` });
     }
     if (state.aboveTarget && !prev.aboveTarget) {
       triggers.push({ kind: 'target', subject: `${a.ticker} ถึงเป้า ${fmt(a.notify_target)}`, text: `ราคาตอนนี้ ${fmt(p)} — พิจารณาขายทำกำไร` });

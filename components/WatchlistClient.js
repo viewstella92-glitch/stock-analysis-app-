@@ -21,9 +21,19 @@ function gaugeFill(s) {
 }
 
 function ZoneGauge({ s, inZone }) {
+  if (s.broken || s.freefall) {
+    return (
+      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--down-text)' }}>
+        ⚠️ {s.freefall ? 'หลุดแนวรับทุกระดับในรอบ 2 ปี · รอฐานใหม่' : 'หลุดแนวรับ · รอยืนกลับเหนือโซนก่อน'}
+      </span>
+    );
+  }
+  if (!s.zone) {
+    return s.zoneNote ? <span className="muted" style={{ fontSize: 11 }}>ยังไม่มีโซนซื้อ: {s.zoneNote}</span> : null;
+  }
   const fill = gaugeFill(s);
   if (fill === null) return null;
-  const label = inZone ? (s.status === 'below' ? 'ต่ำกว่าโซนซื้อ 🎯' : 'อยู่ในโซนซื้อ 🎉') : s.zoneDist >= 100 ? `ห่างโซนซื้อ ${Math.round(s.zoneDist).toLocaleString('en-US')}%` : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
+  const label = inZone ? 'อยู่ในโซนแนวรับ 🎉' : s.zoneDist >= 100 ? `ห่างโซนซื้อ ${Math.round(s.zoneDist).toLocaleString('en-US')}%` : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} aria-label={label}>
       <div className={'gauge' + (fill === 1 ? ' full' : '')} style={{ flex: 1 }}>
@@ -94,7 +104,7 @@ export default function WatchlistClient({ items, canAdd }) {
   ];
   const shown = items.filter((i) => {
     if (q && !i.ticker.includes(q.toUpperCase()) && !(i.name || '').toUpperCase().includes(q.toUpperCase())) return false;
-    if (filter === 'in') return i.status === 'in' || (i.auto && i.status === 'below');
+    if (filter === 'in') return i.status === 'in';
     if (filter === 'opportunity' || filter === 'trap') return i.verdict === filter;
     return true;
   });
@@ -193,7 +203,7 @@ export default function WatchlistClient({ items, canAdd }) {
         {shown.map((s, idx) => {
           const color = COLORS[idx % COLORS.length];
           const darkText = ['#ffe066', '#d4ff4f', '#8fc7ff'].includes(color);
-          const inZone = s.status === 'in' || (s.auto && s.status === 'below');
+          const inZone = s.status === 'in';
           return (
             <Link
               key={s.ticker}
@@ -208,13 +218,13 @@ export default function WatchlistClient({ items, canAdd }) {
                   <span className="num" style={{ fontSize: 16, fontWeight: 700 }}>{fmtPrice(s.price)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontWeight: 700, background: inZone ? 'var(--lime)' : s.verdict === 'trap' ? 'var(--down-bg)' : s.verdict === 'expensive' ? 'var(--yellow)' : '#edeaf5' }}>
-                    {s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}{inZone ? (s.status === 'below' ? ' · ต่ำกว่าโซนซื้อ' : ' · ในโซนซื้อ') : ''}
+                  <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontWeight: 700, background: inZone ? 'var(--lime)' : s.broken ? '#ffb3a7' : s.verdict === 'trap' ? 'var(--down-bg)' : s.verdict === 'expensive' ? 'var(--yellow)' : '#edeaf5' }}>
+                    {s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}{inZone ? ' · ในโซนซื้อ' : s.broken ? ' · หลุดแนวรับ' : ''}
                   </span>
                   <span className="num" style={{ fontSize: 12, fontWeight: 600, color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct)}</span>
                 </div>
                 <span className="num muted" style={{ fontSize: 12 }}>
-                  {s.name}{s.zone ? ` · โซน $${s.zone.low}–${s.zone.high}` : ''}
+                  {s.name}{s.zone ? ` · แนวรับ $${s.zone.low}–${s.zone.high}` : ''}
                 </span>
                 <ZoneGauge s={s} inZone={inZone} />
                 {(s.verdictChange || (s.daysToEarnings !== null && s.daysToEarnings !== undefined && s.daysToEarnings <= 14)) && (

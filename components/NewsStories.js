@@ -54,6 +54,9 @@ function NewsSlide({ n, group }) {
             {group.ticker} {group.changePct >= 0 ? '+' : '−'}{Math.abs(group.changePct).toFixed(2)}% วันนี้
           </span>
         )}
+        {group.broken && (
+          <span className="tag" style={{ background: '#ffb3a7', border: '1.5px solid var(--ink)', fontSize: 12 }}>⚠️ หลุดแนวรับ</span>
+        )}
         {group.nearZone && (
           <span className="tag" style={{ background: 'var(--yellow)', border: '1.5px solid var(--ink)', fontSize: 12 }}>
             {group.inZone ? '🎯 อยู่ในโซนซื้อ' : `🎯 ใกล้โซนซื้อ (อีก ${group.zoneDist.toFixed(1)}%)`}
