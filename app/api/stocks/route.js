@@ -10,7 +10,7 @@ export async function POST(req) {
   const [profile, quote] = await Promise.all([getProfile(t), getQuote(t)]);
   if (!profile && !quote) return NextResponse.json({ error: `ไม่พบหุ้น ${t} ในตลาดสหรัฐฯ` }, { status: 404 });
   try {
-    const rows = await db.upsert('stocks', [{ ticker: t, name: profile ? profile.name : t }]);
+    const rows = await db.upsert('sa_stocks', [{ ticker: t, name: profile ? profile.name : t }]);
     return NextResponse.json({ ok: true, stock: rows[0] });
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 500 });

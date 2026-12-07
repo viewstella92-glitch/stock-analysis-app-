@@ -20,7 +20,7 @@ P/E คำนวณจาก EPS 4 ไตรมาสในงบ SEC แล้�
 1. `FINNHUB_API_KEY` — สมัครฟรีที่ https://finnhub.io/register
 2. `ALPHAVANTAGE_API_KEY` — ขอฟรีที่ https://www.alphavantage.co/support/#api-key
 3. `SEC_USER_AGENT` — ใส่ `ชื่อ อีเมล` ของคุณ (SEC ขอให้ระบุผู้ติดต่อ)
-4. `SUPABASE_URL`, `SUPABASE_SECRET_KEY` — จาก Supabase › Project Settings › API Keys แล้วรัน `supabase/schema.sql`
+4. `SUPABASE_URL`, `SUPABASE_SECRET_KEY` — จาก Supabase › Project Settings › API Keys แล้วรัน `supabase/schema.sql` (ตารางขึ้นต้นด้วย `sa_` ใช้ร่วมกับโปรเจกต์อื่นได้)
 5. `APP_PASSCODE` — รหัสเข้าแอพ
 6. แจ้งเตือนบนมือถือ: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (สร้างด้วย `npx web-push generate-vapid-keys`)
 

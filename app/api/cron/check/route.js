@@ -21,7 +21,7 @@ export async function GET(req) {
   if (!authorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   if (!dbConfigured()) return NextResponse.json({ error: 'db not configured' }, { status: 500 });
 
-  const alerts = await db.select('alerts', 'select=*&active=eq.true');
+  const alerts = await db.select('sa_alerts', 'select=*&active=eq.true');
   const tickers = [...new Set(alerts.map((a) => a.ticker))];
   const quotes = {};
   for (const t of tickers) quotes[t] = await getQuote(t, { fresh: true });
@@ -65,13 +65,13 @@ export async function GET(req) {
       if (a.frequency === 'every' && lastSent[t.kind] && now - lastSent[t.kind] < COOLDOWN_MS) continue;
       const sent = await notify(a.channels || ['app', 'push'], t.subject, t.text, url);
       state.lastSent[t.kind] = now;
-      await db.insert('alert_events', [{ alert_id: a.id, ticker: a.ticker, kind: t.kind, price: p, message: `${t.subject} · ${t.text}`, channels: sent }]);
+      await db.insert('sa_alert_events', [{ alert_id: a.id, ticker: a.ticker, kind: t.kind, price: p, message: `${t.subject} · ${t.text}`, channels: sent }]);
       fired.push(t.kind);
     }
 
     const patch = { state, last_price: p, last_checked_at: new Date().toISOString() };
     if (a.frequency === 'once' && fired.includes('zone')) patch.active = false;
-    await db.update('alerts', `id=eq.${a.id}`, patch);
+    await db.update('sa_alerts', `id=eq.${a.id}`, patch);
     results.push({ id: a.id, ticker: a.ticker, price: p, fired });
   }
 

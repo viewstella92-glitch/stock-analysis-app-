@@ -1,7 +1,8 @@
+-- Tables are prefixed sa_ so they can share a Supabase project with other apps.
 -- Tables for the stock analysis app. RLS is on with no policies:
 -- only the server (using the secret key) can read or write.
 
-create table if not exists public.stocks (
+create table if not exists public.sa_stocks (
   ticker text primary key,
   name text,
   analysis jsonb,
@@ -10,7 +11,7 @@ create table if not exists public.stocks (
   updated_at timestamptz default now()
 );
 
-create table if not exists public.alerts (
+create table if not exists public.sa_alerts (
   id uuid primary key default gen_random_uuid(),
   ticker text not null,
   zone_low numeric not null,
@@ -27,9 +28,9 @@ create table if not exists public.alerts (
   created_at timestamptz default now()
 );
 
-create table if not exists public.alert_events (
+create table if not exists public.sa_alert_events (
   id uuid primary key default gen_random_uuid(),
-  alert_id uuid references public.alerts(id) on delete set null,
+  alert_id uuid references public.sa_alerts(id) on delete set null,
   ticker text not null,
   kind text not null,
   price numeric,
@@ -38,17 +39,17 @@ create table if not exists public.alert_events (
   created_at timestamptz default now()
 );
 
-create table if not exists public.push_subscriptions (
+create table if not exists public.sa_push_subscriptions (
   endpoint text primary key,
   keys jsonb not null,
   user_agent text,
   created_at timestamptz default now()
 );
 
-create index if not exists alerts_active_idx on public.alerts (active);
-create index if not exists alert_events_created_idx on public.alert_events (created_at desc);
+create index if not exists sa_alerts_active_idx on public.sa_alerts (active);
+create index if not exists sa_alert_events_created_idx on public.sa_alert_events (created_at desc);
 
-alter table public.stocks enable row level security;
-alter table public.alerts enable row level security;
-alter table public.alert_events enable row level security;
-alter table public.push_subscriptions enable row level security;
+alter table public.sa_stocks enable row level security;
+alter table public.sa_alerts enable row level security;
+alter table public.sa_alert_events enable row level security;
+alter table public.sa_push_subscriptions enable row level security;

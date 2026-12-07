@@ -8,7 +8,7 @@ export async function POST(req) {
     return NextResponse.json({ error: 'ข้อมูลการสมัครรับแจ้งเตือนไม่ครบ' }, { status: 400 });
   }
   try {
-    await db.upsert('push_subscriptions', [{ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth }, user_agent: req.headers.get('user-agent') || '' }]);
+    await db.upsert('sa_push_subscriptions', [{ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth }, user_agent: req.headers.get('user-agent') || '' }]);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 500 });
@@ -20,7 +20,7 @@ export async function DELETE(req) {
   const { endpoint } = await req.json().catch(() => ({}));
   if (!endpoint) return NextResponse.json({ error: 'no endpoint' }, { status: 400 });
   try {
-    await db.remove('push_subscriptions', `endpoint=eq.${encodeURIComponent(endpoint)}`);
+    await db.remove('sa_push_subscriptions', `endpoint=eq.${encodeURIComponent(endpoint)}`);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 500 });

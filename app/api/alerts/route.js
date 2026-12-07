@@ -7,8 +7,8 @@ export async function GET() {
   if (!dbConfigured()) return NextResponse.json({ alerts: [], events: [], error: 'ยังไม่ได้เชื่อมฐานข้อมูล' });
   try {
     const [alerts, events] = await Promise.all([
-      db.select('alerts', 'select=*&order=created_at.desc'),
-      db.select('alert_events', 'select=*&order=created_at.desc&limit=30'),
+      db.select('sa_alerts', 'select=*&order=created_at.desc'),
+      db.select('sa_alert_events', 'select=*&order=created_at.desc&limit=30'),
     ]);
     return NextResponse.json({ alerts, events });
   } catch (e) {
@@ -39,7 +39,7 @@ export async function POST(req) {
     active: true,
   };
   try {
-    const rows = await db.insert('alerts', [row]);
+    const rows = await db.insert('sa_alerts', [row]);
     return NextResponse.json({ ok: true, alert: rows[0] });
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 500 });
