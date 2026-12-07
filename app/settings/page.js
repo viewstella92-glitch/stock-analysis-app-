@@ -1,6 +1,7 @@
 import BottomNav from '@/components/BottomNav';
 import PushToggle from '@/components/PushToggle';
 import { dbConfigured } from '@/lib/db';
+import { checkFinnhub } from '@/lib/health';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,8 +18,9 @@ function Row({ ok, name, what, help }) {
   );
 }
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
   const env = process.env;
+  const fh = await checkFinnhub();
   return (
     <main className="screen">
       <header style={{ padding: '26px 20px 8px' }}>
@@ -29,7 +31,7 @@ export default function SettingsPage() {
       <section className="card section">
         <h2 className="h3">แหล่งข้อมูล</h2>
         <div>
-          <Row ok={Boolean(env.FINNHUB_API_KEY)} name="Finnhub" what="ราคาหุ้น, P/E เทียบ, วันประกาศงบ, ข้อมูลบริษัท" help="ใส่ FINNHUB_API_KEY ใน Vercel" />
+          <Row ok={fh.ok} name="Finnhub" what={`ราคาหุ้น, P/E เทียบ, วันประกาศงบ · ${fh.detail}`} help="ตรวจ FINNHUB_API_KEY ใน Vercel" />
           <Row ok={Boolean(env.SEC_USER_AGENT)} name="SEC EDGAR (งบทางการ)" what="รายได้, กำไร, Gross Margin, FCF, เงินสด, EPS — จากงบที่บริษัทยื่นต่อ ก.ล.ต. สหรัฐฯ" help="ใช้ได้แล้ว แต่ควรใส่ SEC_USER_AGENT เป็น ชื่อ + อีเมลของคุณ ตามที่ SEC ขอ" />
           <Row ok={Boolean(env.ALPHAVANTAGE_API_KEY)} name="Alpha Vantage" what="ราคาปิดย้อนหลังสำหรับกราฟ" help="ใส่ ALPHAVANTAGE_API_KEY ใน Vercel" />
           <Row ok={dbConfigured()} name="Supabase" what="เก็บรายการหุ้น บทวิเคราะห์ และการแจ้งเตือน" help="ใส่ SUPABASE_URL และ SUPABASE_SECRET_KEY ใน Vercel" />
