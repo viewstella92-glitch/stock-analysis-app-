@@ -282,7 +282,7 @@ export default async function StockPage({ params, searchParams }) {
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{narrative.summary}</p>
             </div>
           )}
-          {isAuto && !narrative && stock && aiConfigured() && <NarrativeLoader ticker={ticker} />}
+          {isAuto && (!narrative || !narrative.v || narrative.v < 2) && stock && aiConfigured() && <NarrativeLoader ticker={ticker} />}
           <span style={{ fontSize: 11, color: 'var(--ink-2)' }}>
             {isAuto ? `คำนวณใหม่จากข้อมูลล่าสุด ${thTime(a.computedAt)} · อัพเดตเองทุกครั้งที่ข้อมูลเปลี่ยน` : `วิเคราะห์เมื่อ ${thDate(a.analyzedAt)}${a.analyzedPrice ? ` ที่ราคา ${money(a.analyzedPrice)}` : ''}`}
           </span>
@@ -353,6 +353,7 @@ export default async function StockPage({ params, searchParams }) {
                 <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>ค่ากลางของกลุ่ม ({a.peers.n} บริษัท)</span>
                 <span className="num" style={{ fontSize: 14, fontWeight: 700 }}>{a.peers.median}x</span>
               </div>
+              {a.peers.note && <p className="warn" style={{ margin: 0 }}>{a.peers.note}</p>}
               <span className="source">{a.peers.source} · ใช้เป็นข้อมูลประกอบ ไม่ได้นับในคำตัดสิน เพราะบริษัทในกลุ่มอาจทำธุรกิจต่างกันมาก</span>
             </div>
           )}
