@@ -20,6 +20,8 @@ export async function DELETE(_req, { params }) {
   if (!dbConfigured()) return NextResponse.json({ error: 'ยังไม่ได้เชื่อมฐานข้อมูล' }, { status: 400 });
   const t = params.ticker.toUpperCase();
   try {
+    // Remove its alerts first so the price checker stops notifying for a stock you no longer follow.
+    await db.remove('sa_alerts', `ticker=eq.${encodeURIComponent(t)}`);
     await db.remove('sa_stocks', `ticker=eq.${encodeURIComponent(t)}`);
     return NextResponse.json({ ok: true });
   } catch (e) {
