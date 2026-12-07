@@ -77,7 +77,9 @@ export default function EarningsCard({ ticker, info }) {
   if (stats.streak >= 2 && stats.streakKind === true) hype = `ชนะคาดติดกัน ${stats.streak} ไตรมาส 🔥 รอบนี้จะต่อสถิติได้ไหม?`;
   else if (stats.streak >= 2 && stats.streakKind === false) hype = `พลาดคาดมา ${stats.streak} รอบติด 😬 รอบนี้จะแก้มือได้ไหม?`;
   else if (stats.total) hype = `ชนะคาด ${stats.beats} จาก ${stats.total} ไตรมาสล่าสุด`;
-  if (stats.avgMove !== null) hype = `${hype ? hype + ' · ' : ''}หลังงบราคามักขยับ ±${stats.avgMove.toFixed(1)}%`;
+  if (stats.avgMove !== null && stats.moveCount >= 2) hype = `${hype ? hype + ' · ' : ''}หลังงบราคามักขยับ ±${stats.avgMove.toFixed(1)}%`;
+  const lastMove = past.find((e) => e.move !== null);
+  if (lastMove && stats.moveCount === 1) hype = `${hype ? hype + ' · ' : ''}งบรอบที่แล้วราคา ${lastMove.move >= 0 ? 'ขึ้น' : 'ลง'} ${Math.abs(lastMove.move).toFixed(1)}%${lastMove.beat ? ' ทั้งที่ชนะคาด' : ''}`;
 
   const ordered = [...past].reverse(); // oldest → newest
   const lockedOrPast = cd && cd.done;
@@ -177,7 +179,7 @@ export default function EarningsCard({ ticker, info }) {
             <strong style={{ fontSize: 14 }}>สมุดพกงบ</strong>
             <span className="muted" style={{ fontSize: 12 }}>
               ชนะคาด {stats.beats}/{stats.total}
-              {stats.moveCount ? ` · ขึ้นหลังงบ ${stats.upAfter}/${stats.moveCount} ครั้ง` : ''}
+              {stats.moveCount >= 2 ? ` · ขึ้นหลังงบ ${stats.upAfter}/${stats.moveCount} ครั้ง` : ''}
             </span>
           </div>
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
@@ -200,8 +202,8 @@ export default function EarningsCard({ ticker, info }) {
           </div>
           <span className="source">
             % ใต้ ✅/❌ = EPS จริงต่างจากที่คาด · ราคา ▲▼ = ราคาวันแรกหลังงบ
-            {past.some((e) => e.estimatedDate) ? ' · ~ = วันที่ประมาณจากวันที่ปริมาณซื้อขายพุ่งสูงสุดหลังจบไตรมาส' : ''}
-            {stats.biggest !== null ? ` · ขยับแรงสุด ${sign(stats.biggest)}` : ''}
+            {past.some((e) => e.move === null) ? ' · การขยับของราคาแสดงเฉพาะรอบที่รู้วันประกาศงบจริง' : ''}
+            {stats.biggest !== null && stats.moveCount >= 2 ? ` · ขยับแรงสุด ${sign(stats.biggest)}` : ''}
           </span>
         </div>
       )}
