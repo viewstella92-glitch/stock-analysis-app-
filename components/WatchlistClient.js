@@ -13,7 +13,50 @@ function fmtPct(v) {
   return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '% วันนี้';
 }
 
+// How full the "near the buy zone" bar is: 100% inside the zone, empty when 40%+ above it.
+function gaugeFill(s) {
+  if (s.zoneDist === null || s.zoneDist === undefined) return null;
+  if (s.zoneDist === 0) return 1;
+  return Math.max(0.05, 1 - s.zoneDist / 40);
+}
+
+function ZoneGauge({ s, inZone }) {
+  const fill = gaugeFill(s);
+  if (fill === null) return null;
+  const label = inZone ? (s.status === 'below' ? 'ต่ำกว่าโซนซื้อ 🎯' : 'อยู่ในโซนซื้อ 🎉') : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} aria-label={label}>
+      <div className={'gauge' + (fill === 1 ? ' full' : '')} style={{ flex: 1 }}>
+        <i style={{ width: `${fill * 100}%` }} />
+      </div>
+      <span style={{ fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', color: fill >= 0.8 ? 'var(--violet-text)' : 'var(--muted)' }}>{label}</span>
+    </div>
+  );
+}
+
+const SEEN_VERDICT = 'sa_verdict_seen';
+
 export default function WatchlistClient({ items, canAdd }) {
+  // Flip animation plays once per verdict change on this device.
+  const [flip, setFlip] = useState({});
+  useEffect(() => {
+    let seen = {};
+    try {
+      seen = JSON.parse(localStorage.getItem(SEEN_VERDICT) || '{}');
+    } catch {}
+    const f = {};
+    for (const i of items) {
+      if (i.verdictChange && seen[i.ticker] !== i.verdictChange.at) {
+        f[i.ticker] = true;
+        seen[i.ticker] = i.verdictChange.at;
+      }
+    }
+    setFlip(f);
+    try {
+      localStorage.setItem(SEEN_VERDICT, JSON.stringify(seen));
+    } catch {}
+  }, [items]);
+
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
@@ -165,7 +208,7 @@ export default function WatchlistClient({ items, canAdd }) {
                   <span className="num" style={{ fontSize: 16, fontWeight: 700 }}>{fmtPrice(s.price)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <span className="tag" style={{ fontWeight: 700, background: inZone ? 'var(--lime)' : s.verdict === 'trap' ? 'var(--down-bg)' : s.verdict === 'expensive' ? 'var(--yellow)' : '#edeaf5' }}>
+                  <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontWeight: 700, background: inZone ? 'var(--lime)' : s.verdict === 'trap' ? 'var(--down-bg)' : s.verdict === 'expensive' ? 'var(--yellow)' : '#edeaf5' }}>
                     {s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}{inZone ? (s.status === 'below' ? ' · ต่ำกว่าโซนซื้อ' : ' · ในโซนซื้อ') : ''}
                   </span>
                   <span className="num" style={{ fontSize: 12, fontWeight: 600, color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct)}</span>
@@ -173,6 +216,19 @@ export default function WatchlistClient({ items, canAdd }) {
                 <span className="num muted" style={{ fontSize: 12 }}>
                   {s.name}{s.zone ? ` · โซน $${s.zone.low}–${s.zone.high}` : ''}
                 </span>
+                <ZoneGauge s={s} inZone={inZone} />
+                {(s.verdictChange || (s.daysToEarnings !== null && s.daysToEarnings !== undefined && s.daysToEarnings <= 14)) && (
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {s.verdictChange && (
+                      <span className="changed-badge">🔄 เปลี่ยนจาก “{s.verdictChange.from || '—'}”</span>
+                    )}
+                    {s.daysToEarnings !== null && s.daysToEarnings !== undefined && s.daysToEarnings <= 14 && (
+                      <span className="tag" style={{ background: s.daysToEarnings <= 3 ? '#ffb3a7' : 'var(--sky)', border: '1.5px solid var(--ink)', fontWeight: 700 }}>
+                        ⏳ {s.daysToEarnings === 0 ? 'ประกาศงบวันนี้' : `อีก ${s.daysToEarnings} วันงบออก`}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </Link>
           );

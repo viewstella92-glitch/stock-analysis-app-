@@ -56,3 +56,14 @@ alter table public.sa_stocks enable row level security;
 alter table public.sa_alerts enable row level security;
 alter table public.sa_alert_events enable row level security;
 alter table public.sa_push_subscriptions enable row level security;
+
+-- One price per stock per trading day, saved when the home page loads (weekly recap compares against it).
+create table if not exists public.sa_price_snapshots (
+  ticker text not null,
+  day date not null,
+  price numeric not null,
+  verdict text,
+  created_at timestamptz default now(),
+  primary key (ticker, day)
+);
+alter table public.sa_price_snapshots enable row level security;
