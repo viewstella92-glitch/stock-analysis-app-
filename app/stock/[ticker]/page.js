@@ -8,6 +8,8 @@ import { analyzeStock } from '@/lib/analyze';
 import { computeAuto } from '@/lib/auto';
 import { aiConfigured } from '@/lib/ai';
 import NarrativeLoader from '@/components/NarrativeLoader';
+import EarningsCard from '@/components/EarningsCard';
+import { getEarningsInfo } from '@/lib/earnings';
 import { money, bigMoney, pct, thDate, thTime, thMonth, zoneStatus, quoteDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -153,7 +155,7 @@ function RecoveryTimeline({ recovery, earningsDate }) {
 
 export default async function StockPage({ params, searchParams }) {
   const ticker = params.ticker.toUpperCase();
-  const [stock, facts] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker)]);
+  const [stock, facts, earningsInfo] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker), getEarningsInfo(ticker).catch(() => null)]);
   // Automatic analysis is recomputed from the live data on every visit (and saved for the watchlist/alerts).
   const auto = stock ? (await analyzeStock(ticker, { stockRow: stock, facts }).catch(() => ({ auto: computeAuto(facts) }))).auto : computeAuto(facts);
   const mine = stock && stock.analysis && stock.analysis.verdict ? stock.analysis : null;
@@ -230,6 +232,7 @@ export default async function StockPage({ params, searchParams }) {
       <nav className="jump" aria-label="ไปที่หัวข้อ">
         {a && <a className="chip active" href="#verdict">สรุป</a>}
         {a && <a className="chip" href="#zone">โซนราคา</a>}
+        {earningsInfo && (earningsInfo.next || earningsInfo.past.length > 0) && <a className="chip" href="#earnings">ฤดูงบ</a>}
         {a && a.recovery && <a className="chip" href="#recovery">ช่วงฟื้นตัว</a>}
         <a className="chip" href="#numbers">ตัวเลข</a>
         {a && <a className="chip" href="#why">ทำไมร่วง</a>}
@@ -425,6 +428,8 @@ export default async function StockPage({ params, searchParams }) {
           )}
         </section>
       )}
+
+      {earningsInfo && (earningsInfo.next || earningsInfo.past.length > 0) && <EarningsCard ticker={ticker} info={earningsInfo} />}
 
       <section id="numbers" style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="section-head" style={{ margin: '0 4px' }}>

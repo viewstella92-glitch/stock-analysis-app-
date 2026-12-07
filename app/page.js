@@ -4,13 +4,15 @@ import HomeHero from '@/components/HomeHero';
 import NewsStories from '@/components/NewsStories';
 import RecapCard from '@/components/RecapCard';
 import { getHomeItems, saveSnapshots, bullGreeting } from '@/lib/home';
+import EarningsStrip from '@/components/EarningsStrip';
+import { guessScore, openGuesses } from '@/lib/earnings';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export default async function Home() {
   const { stocks, items, error } = await getHomeItems({ upgrade: 4 });
-  await saveSnapshots(items);
+  const [, score, guesses] = await Promise.all([saveSnapshots(items), guessScore().catch(() => null), openGuesses().catch(() => ({}))]);
   const inZoneList = items.filter((i) => i.status === 'in').map((i) => i.ticker);
   const celebrate = items.filter((i) => i.status === 'in' && i.trend !== 'down').map((i) => i.ticker);
   const opp = items.filter((i) => i.verdict === 'opportunity').length;
@@ -29,6 +31,8 @@ export default async function Home() {
       </section>
 
       <RecapCard />
+
+      <EarningsStrip items={items} guesses={guesses} score={score} />
 
       {error && <p className="warn" style={{ margin: '12px 16px 0' }}>โหลดรายการหุ้นไม่ได้: {error}</p>}
       {!process.env.FINNHUB_API_KEY && (
