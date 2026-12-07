@@ -132,7 +132,7 @@ function RecoveryTimeline({ recovery, earningsDate }) {
           {thMonth(fm - 1)} {fy !== ty ? fy : ''} – {thMonth(tm - 1)} {ty}
         </span>
         <span className="muted" style={{ fontSize: 13 }}>
-          {toI < 0 ? 'เลยช่วงที่คาดไว้แล้ว — ควรวิเคราะห์ใหม่' : `อีก ${monthsAway[0]}–${monthsAway[1]} เดือน`}
+          {toI < 0 ? 'เลยช่วงนี้แล้ว — ควรวิเคราะห์ใหม่' : `อีก ${monthsAway[0]}–${monthsAway[1]} เดือน`}
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
@@ -148,7 +148,7 @@ function RecoveryTimeline({ recovery, earningsDate }) {
       <div className="muted" style={{ display: 'flex', gap: 12, fontSize: 11, flexWrap: 'wrap' }}>
         <span>● {thMonth(startM)} = ตอนนี้</span>
         {eI >= 0 && eI < count && <span>● {thDate(earningsDate, { year: false })} = วันประกาศงบ</span>}
-        <span style={{ background: 'var(--lime)', color: 'var(--ink)', padding: '0 6px', borderRadius: 4 }}>ช่วงคาดฟื้น</span>
+        <span style={{ background: 'var(--lime)', color: 'var(--ink)', padding: '0 6px', borderRadius: 4 }}>ช่วงที่จะรู้ผล</span>
       </div>
     </>
   );
@@ -237,7 +237,7 @@ export default async function StockPage({ params, searchParams }) {
         {a && <a className="chip active" href="#verdict">สรุป</a>}
         {a && <a className="chip" href="#zone">โซนราคา</a>}
         {earningsInfo && (earningsInfo.next || earningsInfo.past.length > 0) && <a className="chip" href="#earnings">ฤดูงบ</a>}
-        {a && a.recovery && <a className="chip" href="#recovery">ช่วงฟื้นตัว</a>}
+        {a && a.recovery && <a className="chip" href="#recovery">{isAuto ? 'ช่วงรอพิสูจน์' : 'ช่วงฟื้นตัว'}</a>}
         <a className="chip" href="#numbers">ตัวเลข</a>
         {a && <a className="chip" href="#why">ทำไมร่วง</a>}
       </nav>
@@ -313,9 +313,49 @@ export default async function StockPage({ params, searchParams }) {
           <details>
             <summary style={{ fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>วิธีคิดมูลค่าเหมาะสมและคำตัดสิน</summary>
             <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: 1.6, color: 'var(--ink-2)' }}>
-              {a.methodNote}. โซนสะสม = ต่ำกว่ามูลค่าเหมาะสม 15–30% · Bear/Base/Bull = 55–65% / 95–105% / 125–140% ของมูลค่าเหมาะสม · “โอกาสจริง” เมื่อราคาต่ำกว่ามูลค่าเหมาะสมอย่างน้อย 15% และพื้นฐานผ่านอย่างน้อย 3 ข้อ · “กับดัก” เมื่อราคาถูกแต่ธุรกิจแย่ลง · “แพงกว่าปกติ” เมื่อราคาสูงกว่ามูลค่าเหมาะสมเกิน 20%
+              {a.methodNote}. {a.zones && a.zones.accumulate && a.zones.accumulate.source === 'support' ? 'โซนสะสม = แนวรับจริงจากกราฟราคา (ไม่ได้มาจากสูตรมูลค่า)' : 'โซนสะสม = ต่ำกว่ามูลค่าเหมาะสม 15–30%'} · Base/Bull = 95–105% / 125–140% ของมูลค่าเหมาะสม · “โอกาสจริง” เมื่อราคาต่ำกว่ามูลค่าเหมาะสมอย่างน้อย 15% และพื้นฐานผ่านอย่างน้อย 3 ข้อ · “กับดัก” เมื่อราคาถูกแต่ธุรกิจแย่ลง · “แพงกว่าปกติ” เมื่อราคาสูงกว่ามูลค่าเหมาะสมเกิน 20%
             </p>
           </details>
+        </section>
+      )}
+
+      {isAuto && (a.multiple || a.peers) && (
+        <section id="value" className="card section">
+          <div className="section-head">
+            <h2 className="h3">วัดมูลค่าแบบไหน</h2>
+            {a.kind && <span className="tag tag-fact">{a.kind.label}</span>}
+          </div>
+          {a.multiple && (
+            <div className="grid-2">
+              <Metric label={`${a.multiple.name} ตอนนี้`} value={`${a.multiple.now}x`} source="คำนวณจากราคาล่าสุด" />
+              <Metric label={`${a.multiple.name} เหมาะสม`} value={`${a.multiple.fair}x`} sub={a.fair ? `มูลค่าเหมาะสม ${money(a.fair)}` : null} bg="var(--sky)" source="ดู “วิธีคิด” ด้านบน" />
+            </div>
+          )}
+          {a.peers && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 14, fontWeight: 700, flex: 1 }}>เทียบบริษัทกลุ่มเดียวกัน</span>
+                <span className="tag" style={{ fontWeight: 700, background: a.peers.label === 'ถูกกว่ากลุ่ม' ? 'var(--lime)' : a.peers.label === 'แพงกว่ากลุ่ม' ? 'var(--down-bg)' : '#edeaf5' }}>{a.peers.label}</span>
+              </div>
+              <div className="row-dash">
+                <span style={{ fontSize: 14, fontWeight: 800, minWidth: 56 }}>{ticker}</span>
+                <span className="muted" style={{ fontSize: 12, flex: 1 }}>หุ้นตัวนี้</span>
+                <span className="num" style={{ fontSize: 14, fontWeight: 800 }}>{a.peers.name} {a.peers.self}x</span>
+              </div>
+              {a.peers.list.map((p) => (
+                <Link key={p.symbol} href={`/stock/${p.symbol}`} className="row-dash" style={{ textDecoration: 'none' }}>
+                  <span style={{ fontSize: 14, fontWeight: 700, minWidth: 56 }}>{p.symbol}</span>
+                  <span className="muted" style={{ fontSize: 12, flex: 1 }} />
+                  <span className="num" style={{ fontSize: 14 }}>{p.v}x</span>
+                </Link>
+              ))}
+              <div className="row-dash">
+                <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>ค่ากลางของกลุ่ม ({a.peers.n} บริษัท)</span>
+                <span className="num" style={{ fontSize: 14, fontWeight: 700 }}>{a.peers.median}x</span>
+              </div>
+              <span className="source">{a.peers.source} · ใช้เป็นข้อมูลประกอบ ไม่ได้นับในคำตัดสิน เพราะบริษัทในกลุ่มอาจทำธุรกิจต่างกันมาก</span>
+            </div>
+          )}
         </section>
       )}
 
@@ -408,14 +448,14 @@ export default async function StockPage({ params, searchParams }) {
       {a && a.recovery && a.recovery.from && a.recovery.to && (
         <section id="recovery" className="card section">
           <div className="section-head">
-            <h2 className="h3">ช่วงที่คาดว่าจะฟื้นตัว</h2>
-            <span className="tag tag-opinion">{isAuto ? 'อิงวันประกาศงบ' : 'ความเห็น'}</span>
+            <h2 className="h3">{isAuto ? 'ช่วงรอพิสูจน์' : 'ช่วงที่คาดว่าจะฟื้นตัว'}</h2>
+            <span className="tag tag-opinion">{isAuto ? 'อิงวันประกาศงบ · ไม่ใช่การทำนายราคา' : 'ความเห็น'}</span>
           </div>
           <RecoveryTimeline recovery={a.recovery} earningsDate={facts.earnings && facts.earnings.date} />
           {a.recovery.why && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--ink-2)' }}>{a.recovery.why}</p>}
           {a.recovery.conditions && a.recovery.conditions.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>ราคาจะฟื้นได้ถ้า…</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{isAuto ? 'ต้องเห็นสิ่งเหล่านี้ก่อน…' : 'ราคาจะฟื้นได้ถ้า…'}</span>
               {a.recovery.conditions.map((c, i) => {
                 const st = STATUS[c.status] || STATUS.wait;
                 return (
@@ -483,11 +523,24 @@ export default async function StockPage({ params, searchParams }) {
             <h2 className="h3">ทำไมหุ้นร่วง & อะไรจะพลิก</h2>
             <span className="tag tag-opinion">{isAuto ? 'จากตัวเลขจริง' : 'ความเห็น'}</span>
           </div>
-          {narrative && [...narrative.whyDown.map((t) => ({ type: 'down', text: t })), ...narrative.catalysts.map((t) => ({ type: 'up', text: t }))].map((r, i) => (
-            <div key={'ai' + i} className="card-flat" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 14px' }}>
-              <span className="tag" style={{ fontWeight: 700, background: r.type === 'up' ? 'var(--lime)' : 'var(--down-bg)' }}>{r.type === 'up' ? 'อาจพลิกถ้า' : 'ความเสี่ยง'}</span>
-              <span style={{ fontSize: 14, lineHeight: 1.5, flex: 1 }}>{r.text}</span>
-              <span className="tag tag-opinion">AI</span>
+          {narrative && [...narrative.whyDown.map((t) => ({ type: 'down', ...(typeof t === 'string' ? { text: t } : t) })), ...narrative.catalysts.map((t) => ({ type: 'up', ...(typeof t === 'string' ? { text: t } : t) }))].map((r, i) => (
+            <div key={'ai' + i} className="card-flat" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px' }}>
+              <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                <span className="tag" style={{ fontWeight: 700, background: r.type === 'up' ? 'var(--lime)' : 'var(--down-bg)' }}>{r.type === 'up' ? 'อาจพลิกถ้า' : 'ความเสี่ยง'}</span>
+                <span style={{ fontSize: 14, lineHeight: 1.5, flex: 1 }}>{r.text}</span>
+                <span className="tag tag-opinion">AI</span>
+              </div>
+              {(r.news && r.news.length > 0) || r.data ? (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingLeft: 2 }}>
+                  {(r.news || []).map((k) => {
+                    const n = narrative.news && narrative.news[k - 1];
+                    return n ? (
+                      <a key={k} href={n.url} target="_blank" rel="noreferrer" className="source" style={{ textDecoration: 'underline' }}>ข่าว {k}: {n.source} {n.date} ↗</a>
+                    ) : null;
+                  })}
+                  {r.data && <span className="source">ที่มา: ตัวเลขในแอพ</span>}
+                </div>
+              ) : null}
             </div>
           ))}
           {(a.reasons || []).map((r, i) => (
@@ -498,14 +551,14 @@ export default async function StockPage({ params, searchParams }) {
           ))}
           {narrative && narrative.news && narrative.news.length > 0 && (
             <div className="card-flat" style={{ padding: '10px 14px' }}>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>ข่าวที่ AI ใช้ประกอบ</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>ข่าวที่ AI อ่าน (กดเพื่อตรวจเองได้)</span>
               {narrative.news.map((n, i) => (
                 <a key={i} href={n.url} target="_blank" rel="noreferrer" className="row-dash" style={{ textDecoration: 'none', fontSize: 13, lineHeight: 1.45 }}>
-                  <span className="muted" style={{ flex: 'none', fontSize: 11 }}>{n.date}</span>
+                  <span className="muted" style={{ flex: 'none', fontSize: 11 }}>{narrative.v >= 2 ? `ข่าว ${i + 1} · ` : ''}{n.date}</span>
                   <span>{n.headline}</span>
                 </a>
               ))}
-              <p className="source" style={{ margin: '4px 0 0' }}>ข่าว: Finnhub · AI: {narrative.model} (ฟรี) · เขียนเมื่อ {thTime(narrative.generatedAt)}{narrative.dropped ? ` · ตัดประโยคที่มีตัวเลขไม่ตรงข้อมูลออก ${narrative.dropped} ข้อ` : ''}</p>
+              <p className="source" style={{ margin: '4px 0 0' }}>ข่าว: Finnhub · AI: {narrative.model} (ฟรี) · เขียนเมื่อ {thTime(narrative.generatedAt)}{narrative.dropped ? ` · ตัดประโยคที่มีตัวเลขไม่ตรงข้อมูลออก ${narrative.dropped} ข้อ` : ''}{narrative.unsourced ? ` · ตัดข้อที่ไม่บอกที่มาออก ${narrative.unsourced} ข้อ` : ''}</p>
             </div>
           )}
         </section>
