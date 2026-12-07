@@ -6,9 +6,10 @@ import RecapCard from '@/components/RecapCard';
 import { getHomeItems, saveSnapshots, bullGreeting } from '@/lib/home';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export default async function Home() {
-  const { stocks, items, error } = await getHomeItems();
+  const { stocks, items, error } = await getHomeItems({ upgrade: 4 });
   await saveSnapshots(items);
   const inZoneList = items.filter((i) => i.status === 'in').map((i) => i.ticker);
   const opp = items.filter((i) => i.verdict === 'opportunity').length;
