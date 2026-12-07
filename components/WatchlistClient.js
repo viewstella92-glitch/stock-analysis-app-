@@ -2,15 +2,16 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { quoteDay } from '@/lib/format';
 
 const COLORS = ['#6d4aff', '#8fc7ff', '#ffe066', '#ff8a7a', '#b9a6ff', '#d4ff4f'];
 
 function fmtPrice(v) {
   return v === null || v === undefined ? '—' : '$' + v.toFixed(2);
 }
-function fmtPct(v) {
+function fmtPct(v, time) {
   if (v === null || v === undefined) return '';
-  return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '% วันนี้';
+  return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '% ' + quoteDay(time);
 }
 
 // How full the "near the buy zone" bar is: 100% inside the zone, empty when 40%+ above it.
@@ -33,10 +34,10 @@ function ZoneGauge({ s, inZone }) {
   }
   const fill = gaugeFill(s);
   if (fill === null) return null;
-  const label = inZone ? 'อยู่ในโซนแนวรับ 🎉' : s.zoneDist >= 100 ? `ห่างโซนซื้อ ${Math.round(s.zoneDist).toLocaleString('en-US')}%` : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
+  const label = inZone ? (s.trend === 'down' ? 'อยู่ที่แนวรับ · ขาลง ⚠️' : 'อยู่ในโซนแนวรับ 🎉') : s.zoneDist >= 100 ? `ห่างโซนซื้อ ${Math.round(s.zoneDist).toLocaleString('en-US')}%` : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} aria-label={label}>
-      <div className={'gauge' + (fill === 1 ? ' full' : '')} style={{ flex: 1 }}>
+      <div className={'gauge' + (fill === 1 && s.trend !== 'down' ? ' full' : '')} style={{ flex: 1 }}>
         <i style={{ width: `${fill * 100}%` }} />
       </div>
       <span style={{ fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', color: fill >= 0.8 ? 'var(--violet-text)' : 'var(--muted)' }}>{label}</span>
@@ -100,12 +101,13 @@ export default function WatchlistClient({ items, canAdd }) {
     { k: 'all', label: 'ทั้งหมด' },
     { k: 'in', label: 'เข้าโซนซื้อ' },
     { k: 'opportunity', label: 'โอกาส' },
+    { k: 'watch', label: 'น่าสนใจ' },
     { k: 'trap', label: 'กับดัก' },
   ];
   const shown = items.filter((i) => {
     if (q && !i.ticker.includes(q.toUpperCase()) && !(i.name || '').toUpperCase().includes(q.toUpperCase())) return false;
     if (filter === 'in') return i.status === 'in';
-    if (filter === 'opportunity' || filter === 'trap') return i.verdict === filter;
+    if (filter === 'opportunity' || filter === 'trap' || filter === 'watch') return i.verdict === filter;
     return true;
   });
 
@@ -218,10 +220,10 @@ export default function WatchlistClient({ items, canAdd }) {
                   <span className="num" style={{ fontSize: 16, fontWeight: 700 }}>{fmtPrice(s.price)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontWeight: 700, background: inZone ? 'var(--lime)' : s.broken ? '#ffb3a7' : s.verdict === 'trap' ? 'var(--down-bg)' : s.verdict === 'expensive' ? 'var(--yellow)' : '#edeaf5' }}>
-                    {s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}{inZone ? ' · ในโซนซื้อ' : s.broken ? ' · หลุดแนวรับ' : ''}
+                  <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontWeight: 700, background: s.verdict === 'opportunity' ? 'var(--lime)' : s.broken || s.verdict === 'wait' ? '#ffb3a7' : s.verdict === 'watch' ? 'var(--sky)' : s.verdict === 'trap' ? 'var(--down-bg)' : s.verdict === 'expensive' ? 'var(--yellow)' : '#edeaf5' }}>
+                    {s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}{inZone ? ' · ที่แนวรับ' : s.broken && s.verdict !== 'wait' ? ' · หลุดแนวรับ' : ''}
                   </span>
-                  <span className="num" style={{ fontSize: 12, fontWeight: 600, color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct)}</span>
+                  <span className="num" style={{ fontSize: 12, fontWeight: 600, color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct, s.quoteTime)}</span>
                 </div>
                 <span className="num muted" style={{ fontSize: 12 }}>
                   {s.name}{s.zone ? ` · แนวรับ $${s.zone.low}–${s.zone.high}` : ''}

@@ -8,7 +8,7 @@ import { analyzeStock } from '@/lib/analyze';
 import { computeAuto } from '@/lib/auto';
 import { aiConfigured } from '@/lib/ai';
 import NarrativeLoader from '@/components/NarrativeLoader';
-import { money, bigMoney, pct, thDate, thTime, thMonth, zoneStatus } from '@/lib/format';
+import { money, bigMoney, pct, thDate, thTime, thMonth, zoneStatus, quoteDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -207,13 +207,15 @@ export default async function StockPage({ params, searchParams }) {
         {q && (
           <div className="num" style={{ display: 'flex', gap: 8, fontSize: 13, alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={{ fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: q.change >= 0 ? 'var(--up-bg)' : 'var(--down-bg)', color: q.change >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>
-              {q.change >= 0 ? '▲' : '▼'} {pct(q.changePct, 2)} วันนี้
+              {q.change >= 0 ? '▲' : '▼'} {pct(q.changePct, 2)} {quoteDay(q.time)}
             </span>
             {facts.metrics && facts.metrics.ytdReturn != null && <span className="muted">ตั้งแต่ต้นปี {pct(facts.metrics.ytdReturn)}</span>}
           </div>
         )}
         {status === 'in' && (
-          <span className="sticker" style={{ position: 'absolute', right: 18, top: 70, transform: 'rotate(6deg)' }}>อยู่ใน<br />โซนแนวรับ!</span>
+          <span className="sticker" style={{ position: 'absolute', right: 18, top: 70, transform: 'rotate(6deg)', background: isAuto && a.levels && a.levels.trend === 'down' ? 'var(--yellow)' : undefined }}>
+            {isAuto && a.levels && a.levels.trend === 'down' ? <>ที่แนวรับ<br />แต่ขาลง</> : <>อยู่ใน<br />โซนแนวรับ!</>}
+          </span>
         )}
         {status === 'below' && (
           <span className="sticker" style={{ position: 'absolute', right: 18, top: 70, transform: 'rotate(6deg)', background: '#ffb3a7' }}>หลุด<br />แนวรับ!</span>
@@ -248,7 +250,7 @@ export default async function StockPage({ params, searchParams }) {
       )}
 
       {a && (
-        <section id="verdict" className="section" style={{ marginTop: 10, borderRadius: 22, background: a.verdict === 'trap' ? 'var(--down-bg)' : a.verdict === 'opportunity' ? 'var(--lime)' : a.verdict === 'expensive' ? 'var(--yellow)' : 'var(--sky)', border: '2px solid var(--ink)', boxShadow: 'var(--shadow)', gap: 10 }}>
+        <section id="verdict" className="section" style={{ marginTop: 10, borderRadius: 22, background: a.verdict === 'trap' || a.verdict === 'wait' ? 'var(--down-bg)' : a.verdict === 'opportunity' ? 'var(--lime)' : a.verdict === 'expensive' ? 'var(--yellow)' : 'var(--sky)', border: '2px solid var(--ink)', boxShadow: 'var(--shadow)', gap: 10 }}>
           <div className="section-head">
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, background: 'var(--ink)', color: a.verdict === 'opportunity' ? 'var(--lime)' : '#fff', padding: '3px 10px', borderRadius: 999 }}>{isAuto ? 'วิเคราะห์อัตโนมัติ' : 'ความเห็นของฉัน'}</span>
             {a.confidence && <span style={{ fontSize: 12, fontWeight: 500 }}>มั่นใจ {a.confidence}</span>}
@@ -323,6 +325,17 @@ export default async function StockPage({ params, searchParams }) {
             </div>
           ) : (
             <p className="warn" style={{ margin: 0, fontSize: 13 }}>ยังไม่มีโซนซื้อ: {a.zoneNote || 'ข้อมูลไม่พอ'}</p>
+          )}
+          {a.levels && a.levels.trend && a.levels.trend !== 'unknown' && (
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 12px', borderRadius: 14, background: a.levels.trend === 'up' ? 'var(--up-bg)' : a.levels.trend === 'down' ? 'var(--down-bg)' : 'var(--bg)' }}>
+              <span style={{ fontSize: 22 }} aria-hidden="true">{a.levels.trend === 'up' ? '📈' : a.levels.trend === 'down' ? '📉' : '↔️'}</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <strong style={{ fontSize: 14 }}>แนวโน้ม: {a.levels.trend === 'up' ? 'ขาขึ้น' : a.levels.trend === 'down' ? 'ขาลง' : 'ไซด์เวย์ / ยังไม่ชัด'}</strong>
+                <span style={{ fontSize: 12, color: 'var(--ink-2)', lineHeight: 1.4 }}>
+                  {a.levels.trendWhy}{a.levels.trend === 'down' ? ' · แนวรับในขาลงหลุดง่ายกว่าปกติ ถ้าจะซื้อควรแบ่งไม้และตั้งจุดตัดขาดทุน' : ''}
+                </span>
+              </div>
+            </div>
           )}
           {a.levels && <SupportLadder levels={a.levels} zone={a.zones && a.zones.accumulate} price={price} />}
           {rr && (

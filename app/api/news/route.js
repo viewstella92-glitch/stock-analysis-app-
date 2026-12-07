@@ -23,6 +23,8 @@ export async function GET() {
       zoneDist: it.zoneDist ?? null,
       inZone,
       broken: Boolean(it.broken || it.freefall),
+      downtrend: it.trend === 'down',
+      quoteTime: it.quoteTime || null,
       nearZone: near,
     };
   });

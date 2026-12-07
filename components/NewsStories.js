@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Bull from './Bull';
 import StoryViewer from './StoryViewer';
+import { quoteDay } from '@/lib/format';
 
 const SEEN_KEY = 'sa_seen_news';
 const MOOD = {
@@ -51,7 +52,7 @@ function NewsSlide({ n, group }) {
         <span className="tag" style={{ background: 'var(--ink)', color: 'var(--lime)', fontSize: 12 }}>{mood.emoji} {mood.label}</span>
         {group.ticker && group.changePct !== null && group.changePct !== undefined && (
           <span className="tag num" style={{ background: '#fff', border: '1.5px solid var(--ink)', fontSize: 12, color: group.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>
-            {group.ticker} {group.changePct >= 0 ? '+' : '−'}{Math.abs(group.changePct).toFixed(2)}% วันนี้
+            {group.ticker} {group.changePct >= 0 ? '+' : '−'}{Math.abs(group.changePct).toFixed(2)}% {quoteDay(group.quoteTime)}
           </span>
         )}
         {group.broken && (
@@ -59,7 +60,7 @@ function NewsSlide({ n, group }) {
         )}
         {group.nearZone && (
           <span className="tag" style={{ background: 'var(--yellow)', border: '1.5px solid var(--ink)', fontSize: 12 }}>
-            {group.inZone ? '🎯 อยู่ในโซนซื้อ' : `🎯 ใกล้โซนซื้อ (อีก ${group.zoneDist.toFixed(1)}%)`}
+            {group.inZone ? (group.downtrend ? '🎯 ที่แนวรับ · ขาลง' : '🎯 อยู่ที่แนวรับ') : `🎯 ใกล้แนวรับ (อีก ${group.zoneDist.toFixed(1)}%)`}
           </span>
         )}
       </div>

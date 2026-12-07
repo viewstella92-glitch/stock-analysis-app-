@@ -28,10 +28,14 @@ export async function GET(req) {
 
   // Alerts in 'auto' mode follow the stock's current automatic buy zone.
   const autoZones = {};
+  const trends = {};
   const autoTickers = [...new Set(alerts.filter((a) => a.zone_mode === 'auto').map((a) => a.ticker))];
   if (autoTickers.length) {
     const rows = await db.select('sa_stocks', `select=ticker,auto&ticker=in.(${autoTickers.map(encodeURIComponent).join(',')})`);
-    for (const r of rows) if (r.auto && r.auto.zones && r.auto.zones.accumulate) autoZones[r.ticker] = r.auto.zones.accumulate;
+    for (const r of rows) {
+      if (r.auto && r.auto.zones && r.auto.zones.accumulate) autoZones[r.ticker] = r.auto.zones.accumulate;
+      if (r.auto && r.auto.levels) trends[r.ticker] = r.auto.levels.trend;
+    }
   }
 
   const results = [];
@@ -63,7 +67,7 @@ export async function GET(req) {
       triggers.push({
         kind: 'zone',
         subject: `${a.ticker} เข้าโซนซื้อแล้ว`,
-        text: `ราคา ${fmt(p)} อยู่ใน${a.zone_label || 'โซนซื้อ'} ${fmt(a.zone_low)}–${fmt(a.zone_high)} ที่คุณตั้งไว้`,
+        text: `ราคา ${fmt(p)} อยู่ใน${a.zone_label || 'โซนซื้อ'} ${fmt(a.zone_low)}–${fmt(a.zone_high)} ที่คุณตั้งไว้${trends[a.ticker] === 'down' ? ' · ⚠️ ยังเป็นขาลง แนวรับเสี่ยงหลุด แบ่งไม้และตั้งจุดตัดขาดทุน' : ''}`,
       });
     }
     if (state.belowSupport && !prev.belowSupport) {

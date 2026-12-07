@@ -12,12 +12,13 @@ export default async function Home() {
   const { stocks, items, error } = await getHomeItems({ upgrade: 4 });
   await saveSnapshots(items);
   const inZoneList = items.filter((i) => i.status === 'in').map((i) => i.ticker);
+  const celebrate = items.filter((i) => i.status === 'in' && i.trend !== 'down').map((i) => i.ticker);
   const opp = items.filter((i) => i.verdict === 'opportunity').length;
   const greeting = bullGreeting(items);
 
   return (
     <main className="screen">
-      <HomeHero greeting={greeting} inZone={inZoneList} />
+      <HomeHero greeting={greeting} inZone={celebrate} />
 
       <NewsStories />
 
