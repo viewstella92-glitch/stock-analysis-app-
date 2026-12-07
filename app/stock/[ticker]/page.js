@@ -8,6 +8,13 @@ import { money, bigMoney, pct, thDate, thTime, thMonth, zoneStatus } from '@/lib
 
 export const dynamic = 'force-dynamic';
 
+function exchangeLabel(x) {
+  const u = x.toUpperCase();
+  if (u.includes('NASDAQ')) return 'NASDAQ';
+  if (u.includes('NEW YORK')) return 'NYSE';
+  return x.split(' ')[0];
+}
+
 const STATUS = {
   wait: { label: 'รอ', bg: 'var(--yellow)' },
   pass: { label: 'ผ่าน', bg: 'var(--lime)' },
@@ -147,7 +154,7 @@ export default async function StockPage({ params }) {
           <div>
             <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, lineHeight: 1.1 }}>{ticker}</h1>
             <span className="muted" style={{ fontSize: 13 }}>
-              {(facts.profile && facts.profile.name) || (stock && stock.name) || ''}{facts.profile && facts.profile.exchange ? ` · ${facts.profile.exchange.split(' ')[0]}` : ''}
+              {(facts.profile && facts.profile.name) || (stock && stock.name) || ''}{facts.profile && facts.profile.exchange ? ` · ${exchangeLabel(facts.profile.exchange)}` : ''}
             </span>
           </div>
         </div>
