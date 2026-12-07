@@ -15,9 +15,9 @@ export default function AlertsClient({ options, initialTicker, price }) {
   const opt = useMemo(() => options.find((o) => o.ticker === ticker) || { zones: {} }, [options, ticker]);
 
   const presets = [
-    opt.hasAuto && opt.zones.accumulate && { id: 'auto', name: 'โซนสะสมอัตโนมัติ', hint: 'ปรับตามข้อมูลล่าสุดเอง (แนะนำ)', z: opt.zones.accumulate, chip: 'var(--lime)' },
+    opt.hasAuto && opt.zones.accumulate && { id: 'auto', name: 'โซนแนวรับอัตโนมัติ', hint: opt.zones.accumulate.note || 'ปรับตามกราฟล่าสุดเอง (แนะนำ)', z: opt.zones.accumulate, chip: 'var(--lime)' },
     !opt.hasAuto && opt.zones.accumulate && { id: 'acc', name: 'โซนสะสม', hint: opt.zones.accumulate.note || 'จากบทวิเคราะห์', z: opt.zones.accumulate, chip: 'var(--lime)' },
-    opt.zones.bear && { id: 'bear', name: 'โซน Bear', hint: opt.zones.bear.note || 'ถ้าราคาลงลึก', z: opt.zones.bear, chip: 'var(--down-bg)' },
+    opt.zones.bear && { id: 'bear', name: opt.zones.bear && opt.zones.bear.source === 'support' ? 'แนวรับถัดไป' : 'โซน Bear', hint: opt.zones.bear.note || 'ถ้าราคาลงลึก', z: opt.zones.bear, chip: 'var(--down-bg)' },
     { id: 'custom', name: 'กำหนดเอง', hint: 'พิมพ์ราคาเองด้านล่าง', z: null, chip: '#edeaf5' },
   ].filter(Boolean);
 
