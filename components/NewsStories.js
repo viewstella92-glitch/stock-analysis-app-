@@ -69,6 +69,7 @@ function NewsSlide({ n, group }) {
         <Bull mood={mood.bull} badge={mood.badge} size={58} />
         <div className="bubble" style={{ flex: 1, fontSize: 17, lineHeight: 1.5 }}>
           {n.th || n.headline}
+          {!n.th && <span style={{ display: 'block', marginTop: 6, fontSize: 12, color: 'var(--ink-2)' }}>ยังสรุปเป็นภาษาไทยไม่ได้ (AI ฟรีไม่ว่างชั่วคราว) · นี่คือหัวข่าวต้นฉบับ ลองเปิดใหม่อีกสักครู่</span>}
         </div>
       </div>
 
@@ -107,7 +108,7 @@ export default function NewsStories() {
   useEffect(() => {
     setSeen(loadSeen());
     let alive = true;
-    fetch('/api/news')
+    fetch('/api/news', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d) => alive && setData(d))
       .catch(() => alive && setFailed(true));
