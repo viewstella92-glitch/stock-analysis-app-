@@ -32,7 +32,7 @@ async function run() {
 export async function GET() {
   try {
     const slot = Math.floor(Date.now() / 2419200000);
-    return NextResponse.json(await unstable_cache(run, ['edge-2', String(slot)], { revalidate: 4838400 })());
+    return NextResponse.json(await unstable_cache(run, ['edge-3', String(slot)], { revalidate: 4838400 })());
   } catch (e) {
     console.log('[edge]', e.message);
     return NextResponse.json({ error: 'ทดสอบย้อนหลังไม่ได้ ลองใหม่ภายหลัง' }, { status: 502 });

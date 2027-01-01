@@ -125,6 +125,10 @@ export function MomentumProof() {
           })}
         </div>
         <div className="num" style={{ fontSize: 13, lineHeight: 1.6 }}>
+          <strong>ให้ AI จัดอันดับเอง (Qlib ของ Microsoft)</strong><br />
+          ไม่ได้ดีกว่าแรงส่ง ลองเริ่มซื้อ 21 วันต่างกัน ชนะ 12 แพ้ 9 เฉลี่ยเท่ากัน แต่ต้องเปลี่ยนหุ้นบ่อยกว่าเกือบ 3 เท่า จึงไม่นำมาใช้ (ทดสอบ ม.ค. 2027)
+        </div>
+        <div className="num" style={{ fontSize: 13, lineHeight: 1.6 }}>
           <strong>กองทุนจริงแนวอื่น เทียบตลาดต่อปี</strong><br />
           {d.funds.filter((f) => f.rule !== 'mom').map((f) => `${NAME[f.rule]} (${f.t}) ${sign(f.gap)}`).join(' · ')}
         </div>
