@@ -5,6 +5,8 @@ import LongChart from '@/components/LongChart';
 import HoldCard from '@/components/HoldCard';
 import BusinessStory from '@/components/BusinessStory';
 import ReviewCard from '@/components/ReviewCard';
+import FearCard from '@/components/FearCard';
+import { FEARS } from '@/lib/fears';
 import FutureCard from '@/components/FutureCard';
 import { buildStory } from '@/lib/story';
 import { reviewQuarter } from '@/lib/review';
@@ -264,6 +266,7 @@ export default async function StockPage({ params, searchParams }) {
               {(hold ? hold.text : a.verdictSub) && <span style={{ fontSize: 14, lineHeight: 1.5 }}>{hold ? hold.text : a.verdictSub}</span>}
             </div>
           </div>
+          {hold && s && s.newer && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>⚠️ ตัดสินจากงบถึง {thDate(s.period)} บริษัทประกาศงบใหม่แล้วเมื่อ {thDate(s.newer)} แต่ยังไม่เข้าแอพ{FEARS[ticker] && FEARS[ticker].period > s.period ? <> ดู <a href="#fear">ตลาดกลัวอะไร</a></> : ''}</p>}
           {!hold && status && (
             <span className="num" style={{ fontSize: 13, fontWeight: 600 }}>{status === 'in' ? 'อยู่ที่แนวรับ' : status === 'below' ? 'หลุดแนวรับ' : 'แนวรับใกล้สุด'} ${a.zones.accumulate.low}–{a.zones.accumulate.high}</span>
           )}
@@ -291,6 +294,7 @@ export default async function StockPage({ params, searchParams }) {
       <StockTabs
         tabs={[
           { k: 'sum', label: 'สรุป', node: (<>
+      <FearCard data={FEARS[ticker]} old={Boolean(FEARS[ticker] && signs.period > FEARS[ticker].period)} />
       <HoldCard ticker={ticker} signs={signs} top={facts.history && facts.history.length >= 200 ? Math.max(...facts.history.map((b) => b.close)) : null} price={price} />
       {review && (
         <a href="#review" className="card num" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, margin: '16px 16px 0', padding: '14px 18px', textDecoration: 'none', fontSize: 14 }}>

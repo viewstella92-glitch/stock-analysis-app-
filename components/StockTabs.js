@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 
 // Four short pages instead of one very long one. Old links such as #earnings still land in the right place.
-const HOME = { decision: 'sum', note: 'sum', company: 'know', story: 'know', review: 'money', future: 'value', health: 'know', implied: 'value', earnings: 'money', numbers: 'money', why: 'money', chart: 'chart', price: 'chart', momentum: 'chart', hold: 'sum', when: 'sum', reversal: 'chart', zone: 'chart', value: 'value', recovery: 'value', checks: 'value' };
+const HOME = { decision: 'sum', note: 'sum', company: 'know', story: 'know', review: 'money', future: 'value', health: 'know', implied: 'value', earnings: 'money', numbers: 'money', why: 'money', chart: 'chart', price: 'chart', momentum: 'chart', hold: 'sum', when: 'sum', fear: 'sum', reversal: 'chart', zone: 'chart', value: 'value', recovery: 'value', checks: 'value' };
 
 export default function StockTabs({ tabs }) {
   const [on, setOn] = useState(tabs[0].k);
