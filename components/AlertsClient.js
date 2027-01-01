@@ -32,6 +32,7 @@ export default function AlertsClient({ options, initialTicker, price, startOpen 
   const [freq, setFreq] = useState('every');
   const [form, setForm] = useState(Boolean(startOpen));
   const [allEvents, setAllEvents] = useState(false);
+  const [allWatch, setAllWatch] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [data, setData] = useState({ alerts: [], events: [], loading: true });
@@ -93,6 +94,9 @@ export default function AlertsClient({ options, initialTicker, price, startOpen 
     load();
   }
 
+  // in the zone first, then stocks that have a zone, then the rest
+  const weight = (a) => (a.active ? 4 : 0) + (a.state && a.state.inZone ? 2 : 0) + (Number(a.zone_high) > 0 ? 1 : 0);
+  const watchList = [...data.alerts].sort((a, b) => weight(b) - weight(a) || a.ticker.localeCompare(b.ticker));
   const watched = data.alerts.some((a) => a.ticker === ticker && a.active && a.zone_mode === 'auto');
   const step = { fontSize: 14, fontWeight: 700 };
   const chLabel = { app: 'ในแอพ', push: 'แจ้งเตือนบนเครื่อง' };
@@ -127,7 +131,7 @@ export default function AlertsClient({ options, initialTicker, price, startOpen 
         </div>
         {data.error && <p className="warn" style={{ margin: 0 }}>{data.error}</p>}
         {!data.loading && data.alerts.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>ยังไม่มีการแจ้งเตือน</p>}
-        {data.alerts.map((a) => {
+        {(allWatch ? watchList : watchList.slice(0, SHORT)).map((a) => {
           const inZone = a.active && a.state && a.state.inZone;
           return (
             <div key={a.id} className="card-flat" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, background: '#fff', opacity: a.active ? 1 : 0.6 }}>
@@ -137,13 +141,13 @@ export default function AlertsClient({ options, initialTicker, price, startOpen 
                   {!a.active ? 'ปิดอยู่' : inZone ? (a.state.muted ? `อยู่ในโซน แต่ไม่เตือนเพราะ “${a.state.muted}”` : a.state.quiet ? 'อยู่ในโซน แต่ยังขาลง จึงบอกแค่ในแอพ' : 'อยู่ในโซนแล้ว!') : Number(a.zone_high) > 0 ? 'รอราคาเข้าโซน' : 'รอแนวรับที่ยืนยันแล้ว'}
                   {a.last_price ? ` · ล่าสุด $${Number(a.last_price).toFixed(2)} (${when(a.last_checked_at)})` : ' · ยังไม่ได้เช็ค'}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--muted)' }}>{(a.channels || []).map((c) => chLabel[c]).join(' · ')} · {a.frequency === 'once' ? 'ครั้งเดียว' : 'ไม่เกินสัปดาห์ละครั้ง'}</div>
               </div>
               <button className="btn-ghost" style={{ height: 36, fontSize: 12 }} onClick={() => toggleActive(a)}>{a.active ? 'ปิด' : 'เปิด'}</button>
               <button className="btn-ghost" style={{ height: 36, fontSize: 12 }} onClick={() => remove(a)} aria-label={`ลบการแจ้งเตือน ${a.ticker}`}>ลบ</button>
             </div>
           );
         })}
+        {!allWatch && watchList.length > SHORT && <button type="button" className="btn-ghost" onClick={() => setAllWatch(true)}>ดูทั้งหมด {watchList.length} ตัว</button>}
       </section>
 
       <section style={{ padding: '20px 16px 0' }} id="custom">
