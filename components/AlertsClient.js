@@ -95,8 +95,8 @@ export default function AlertsClient({ options, initialTicker, price, startOpen 
     load();
   }
 
-  // in the zone first, then stocks that have a zone, then the rest
-  const weight = (a) => (a.active ? 4 : 0) + (a.state && a.state.inZone ? 2 : 0) + (Number(a.zone_high) > 0 ? 1 : 0);
+  // her own plans first, then in the zone, then stocks that have a zone, then the rest
+  const weight = (a) => (a.active && isPlan(a.zone_label) ? 8 : 0) + (a.active ? 4 : 0) + (a.state && a.state.inZone ? 2 : 0) + (Number(a.zone_high) > 0 ? 1 : 0);
   const watchList = [...data.alerts].sort((a, b) => weight(b) - weight(a) || a.ticker.localeCompare(b.ticker));
   const watched = data.alerts.some((a) => a.ticker === ticker && a.active && a.zone_mode === 'auto');
   const step = { fontSize: 14, fontWeight: 700 };
