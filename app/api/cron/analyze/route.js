@@ -31,11 +31,14 @@ export async function GET(req) {
   for (const row of due) {
     if (left() < 6000) break;
     try {
-      const { auto, prev, verdictChanged } = await analyzeStock(row.ticker, { stockRow: row, withNarrative: false, forceSave: true });
+      const { auto, verdictChanged, verdictFrom } = await analyzeStock(row.ticker, { stockRow: row, withNarrative: false, forceSave: true, nightly: true });
       if (verdictChanged) {
         const subject = `${row.ticker}: คำตัดสินเปลี่ยนเป็น “${auto.verdictLabel}”`;
-        const text = `เดิม “${prev.verdictLabel}” · ${auto.summary}`;
-        const sent = await notify(['app', 'push'], subject, text, `/stock/${row.ticker}`);
+        const text = `เดิม “${verdictFrom}” · ${auto.summary}`;
+        // The price checker may have pushed "support broken" earlier today: keep this one in the app only.
+        const since = new Date(Date.now() - 24 * 3600000).toISOString();
+        const told = auto.verdict === 'wait' && (await db.select('sa_alert_events', `select=id&ticker=eq.${encodeURIComponent(row.ticker)}&kind=eq.support&created_at=gte.${since}&limit=1`).catch(() => [])).length > 0;
+        const sent = await notify(told ? ['app'] : ['app', 'push'], subject, text, `/stock/${row.ticker}`);
         await db.insert('sa_alert_events', [{ ticker: row.ticker, kind: 'verdict', price: auto.analyzedPrice, message: `${subject} · ${text}`, channels: sent }]);
       }
       if (auto && needsNewNarrative(auto, auto.narrative)) needAi.push(row);

@@ -6,7 +6,9 @@ import { notify } from '@/lib/notify';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-const COOLDOWN_MS = 6 * 3600 * 1000;
+// The same alert for the same stock: buy zone / target at most once a week, broken support (risk) once a day.
+const COOLDOWN_MS = { zone: 7 * 86400000, target: 7 * 86400000, support: 86400000 };
+const NOT_WORTH_IT = ['expensive', 'trap']; // in the zone, but the app itself thinks it's a bad buy
 
 function authorized(req) {
   const secret = process.env.CRON_SECRET;
@@ -29,10 +31,12 @@ export async function GET(req) {
   // Alerts in 'auto' mode follow the stock's current automatic buy zone.
   const autoZones = {};
   const trends = {};
+  const autos = {};
   const autoTickers = [...new Set(alerts.filter((a) => a.zone_mode === 'auto').map((a) => a.ticker))];
   if (autoTickers.length) {
     const rows = await db.select('sa_stocks', `select=ticker,auto&ticker=in.(${autoTickers.map(encodeURIComponent).join(',')})`);
     for (const r of rows) {
+      autos[r.ticker] = r.auto || null;
       if (r.auto && r.auto.zones && r.auto.zones.accumulate) autoZones[r.ticker] = r.auto.zones.accumulate;
       if (r.auto && r.auto.levels) trends[r.ticker] = r.auto.levels.trend;
     }
@@ -46,28 +50,37 @@ export async function GET(req) {
       continue;
     }
     const p = q.price;
-    if (a.zone_mode === 'auto' && autoZones[a.ticker]) {
-      a.zone_low = autoZones[a.ticker].low;
-      a.zone_high = autoZones[a.ticker].high;
+    const isAuto = a.zone_mode === 'auto';
+    const auto = isAuto ? autos[a.ticker] : null;
+    if (isAuto && auto) {
+      // no confirmed support right now → 0–0, so an old zone never triggers anything
+      a.zone_low = autoZones[a.ticker] ? autoZones[a.ticker].low : 0;
+      a.zone_high = autoZones[a.ticker] ? autoZones[a.ticker].high : 0;
     }
+    const hasZone = Number(a.zone_high) > 0;
     const prev = a.state || {};
     const lastSent = prev.lastSent || {};
     const now = Date.now();
     const state = {
       // Buy zone = a support zone: inside it counts. Below it means the support broke — a warning, not "cheaper".
-      inZone: p >= Number(a.zone_low) && p <= Number(a.zone_high),
-      belowSupport: a.notify_support ? p <= Number(a.notify_support) : a.zone_mode === 'auto' ? p < Number(a.zone_low) : false,
+      inZone: hasZone && p >= Number(a.zone_low) && p <= Number(a.zone_high),
+      belowSupport: a.notify_support ? p <= Number(a.notify_support) : isAuto && hasZone ? p < Number(a.zone_low) : false,
       aboveTarget: a.notify_target ? p >= Number(a.notify_target) : false,
       lastSent: { ...lastSent },
     };
 
+    // A zone she typed in herself always alerts; the automatic one only when the verdict isn't expensive/trap.
+    state.muted = state.inZone && auto && NOT_WORTH_IT.includes(auto.verdict) ? auto.verdictLabel : null;
+    state.zoneOk = state.inZone && !state.muted;
+    const prevZoneOk = prev.zoneOk === undefined ? prev.inZone : prev.zoneOk;
+
     const triggers = [];
     const url = `/stock/${a.ticker}`;
-    if (state.inZone && !prev.inZone) {
+    if (state.zoneOk && !prevZoneOk) {
       triggers.push({
         kind: 'zone',
         subject: `${a.ticker} เข้าโซนซื้อแล้ว`,
-        text: `ราคา ${fmt(p)} อยู่ใน${a.zone_label || 'โซนซื้อ'} ${fmt(a.zone_low)}–${fmt(a.zone_high)} ที่คุณตั้งไว้${trends[a.ticker] === 'down' ? ' · ⚠️ ยังเป็นขาลง แนวรับเสี่ยงหลุด แบ่งไม้และตั้งจุดตัดขาดทุน' : ''}`,
+        text: `ราคา ${fmt(p)} อยู่ใน${a.zone_label || 'โซนซื้อ'} ${fmt(a.zone_low)}–${fmt(a.zone_high)}${isAuto ? '' : ' ที่คุณตั้งไว้'}${auto ? ` · ${auto.verdictLabel}${auto.chart ? ` · ${auto.chart.label}` : ''}` : ''}${trends[a.ticker] === 'down' ? ' · ⚠️ ยังเป็นขาลง แนวรับเสี่ยงหลุด แบ่งไม้และตั้งจุดตัดขาดทุน' : ''}`,
       });
     }
     if (state.belowSupport && !prev.belowSupport) {
@@ -80,7 +93,7 @@ export async function GET(req) {
 
     const fired = [];
     for (const t of triggers) {
-      if (a.frequency === 'every' && lastSent[t.kind] && now - lastSent[t.kind] < COOLDOWN_MS) continue;
+      if (a.frequency === 'every' && lastSent[t.kind] && now - lastSent[t.kind] < COOLDOWN_MS[t.kind]) continue;
       const sent = await notify(a.channels || ['app', 'push'], t.subject, t.text, url);
       state.lastSent[t.kind] = now;
       await db.insert('sa_alert_events', [{ alert_id: a.id, ticker: a.ticker, kind: t.kind, price: p, message: `${t.subject} · ${t.text}`, channels: sent }]);

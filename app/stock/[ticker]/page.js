@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import PriceChart from '@/components/PriceChart';
+import ChartAnalysis from '@/components/ChartAnalysis';
 import { getStock } from '@/lib/stocks';
 import { getStockFacts } from '@/lib/facts';
 import { getMetrics } from '@/lib/finnhub';
@@ -159,6 +160,7 @@ export default async function StockPage({ params, searchParams }) {
   const [stock, facts, earningsInfo] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker), getEarningsInfo(ticker).catch(() => null)]);
   // Automatic analysis is recomputed from the live data on every visit (and saved for the watchlist/alerts).
   const auto = stock ? (await analyzeStock(ticker, { stockRow: stock, facts }).catch(() => ({ auto: computeAuto(facts) }))).auto : computeAuto(facts);
+  if (earningsInfo && earningsInfo.next && facts.earnings && facts.earnings.unconfirmed) earningsInfo.next.unconfirmed = true;
   const mine = stock && stock.analysis && stock.analysis.verdict ? stock.analysis : null;
   const view = searchParams && searchParams.view === 'mine' && mine ? 'mine' : 'auto';
   const a = view === 'mine' ? mine : auto || mine;
@@ -235,6 +237,7 @@ export default async function StockPage({ params, searchParams }) {
 
       <nav className="jump" aria-label="ไปที่หัวข้อ">
         {a && <a className="chip active" href="#verdict">สรุป</a>}
+        {facts.chart && <a className="chip" href="#chart">อ่านกราฟ</a>}
         {a && <a className="chip" href="#zone">โซนราคา</a>}
         {earningsInfo && (earningsInfo.next || earningsInfo.past.length > 0) && <a className="chip" href="#earnings">ฤดูงบ</a>}
         {a && a.recovery && <a className="chip" href="#recovery">{isAuto ? 'ช่วงรอพิสูจน์' : 'ช่วงฟื้นตัว'}</a>}
@@ -275,6 +278,7 @@ export default async function StockPage({ params, searchParams }) {
               {a.verdictSub && <span style={{ fontSize: 13, fontWeight: 500 }}>{a.verdictSub}</span>}
             </div>
           </div>
+          {isAuto && a.pending && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>⏳ ข้อมูลล่าสุดชี้ไปทาง “{a.pending.label}” จะเปลี่ยนเมื่อผลออกซ้ำครบ 2 วันทำการ</p>}
           {a.summary && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, fontWeight: isAuto ? 600 : 400 }}>{a.summary}</p>}
           {narrative && narrative.summary && (
             <div style={{ background: 'rgba(255,255,255,0.6)', borderRadius: 14, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -294,6 +298,8 @@ export default async function StockPage({ params, searchParams }) {
           )}
         </section>
       )}
+
+      {facts.chart && <ChartAnalysis chart={facts.chart} />}
 
       {isAuto && a.checks && (
         <section className="card section">
@@ -328,7 +334,7 @@ export default async function StockPage({ params, searchParams }) {
           {a.multiple && (
             <div className="grid-2">
               <Metric label={`${a.multiple.name} ตอนนี้`} value={`${a.multiple.now}x`} source="คำนวณจากราคาล่าสุด" />
-              <Metric label={`${a.multiple.name} เหมาะสม`} value={`${a.multiple.fair}x`} sub={a.fair ? `มูลค่าเหมาะสม ${money(a.fair)}` : null} bg="var(--sky)" source="ดู “วิธีคิด” ด้านบน" />
+              <Metric label={`${a.multiple.name} เหมาะสม`} value={a.multiple.fair ? `${a.multiple.fair}x` : 'เป็นช่วง'} sub={a.fairRange ? `มูลค่า ${money(a.fairRange.low)}–${money(a.fairRange.high)}` : a.fair ? `มูลค่าเหมาะสม ${money(a.fair)}` : null} bg="var(--sky)" source="ดู “วิธีคิด” ด้านบน" />
             </div>
           )}
           {a.peers && (
@@ -446,6 +452,11 @@ export default async function StockPage({ params, searchParams }) {
         </section>
       )}
 
+      {isAuto && a.basis && a.basis.unconfirmedEarnings && (
+        <p className="warn" style={{ margin: '20px 16px 0', fontSize: 13, lineHeight: 1.5 }}>
+          วันงบรอบหน้ายังไม่ยืนยัน: ปฏิทินบอก {thDate(a.basis.unconfirmedEarnings)} ซึ่งห่างจากงบล่าสุดผิดปกติ น่าจะข้ามไปหนึ่งรอบ จึงยังไม่คำนวณช่วงรอพิสูจน์
+        </p>
+      )}
       {a && a.recovery && a.recovery.from && a.recovery.to && (
         <section id="recovery" className="card section">
           <div className="section-head">

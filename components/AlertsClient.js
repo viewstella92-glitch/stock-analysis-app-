@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PushToggle from './PushToggle';
 
-const KIND = { zone: 'เข้าโซน', support: 'หลุดแนวรับ', target: 'ถึงเป้า', verdict: 'คำตัดสินเปลี่ยน' };
+const KIND = { zone: 'เข้าโซน', support: 'หลุดแนวรับ', target: 'ถึงเป้า', verdict: 'คำตัดสินเปลี่ยน', earnings_soon: 'งบใกล้ออก', earnings_result: 'ผลงบ' };
 
 function when(iso) {
   return new Date(iso).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -169,7 +169,7 @@ export default function AlertsClient({ options, initialTicker, price }) {
           <span style={step}>4 · บ่อยแค่ไหน</span>
           <div className="grid-2">
             <button className={'chip' + (freq === 'once' ? ' on' : '')} style={{ justifyContent: 'center' }} onClick={() => setFreq('once')}>ครั้งเดียว</button>
-            <button className={'chip' + (freq === 'every' ? ' on' : '')} style={{ justifyContent: 'center' }} onClick={() => setFreq('every')}>ทุกครั้งที่เข้าโซน</button>
+            <button className={'chip' + (freq === 'every' ? ' on' : '')} style={{ justifyContent: 'center' }} onClick={() => setFreq('every')}>ไม่เกินสัปดาห์ละครั้ง</button>
           </div>
         </div>
 
@@ -189,12 +189,12 @@ export default function AlertsClient({ options, initialTicker, price }) {
           return (
             <div key={a.id} className="card-flat" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, background: inZone ? 'var(--lime)' : '#fff', opacity: a.active ? 1 : 0.6 }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 15, fontWeight: 700 }}>{a.ticker} <span className="num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>${Number(a.zone_low)}–{Number(a.zone_high)}</span>{a.zone_mode === 'auto' && <span className="tag tag-opinion" style={{ marginLeft: 6 }}>ปรับอัตโนมัติ</span>}</div>
+                <div style={{ fontSize: 15, fontWeight: 700 }}>{a.ticker} <span className="num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{Number(a.zone_high) > 0 ? `$${Number(a.zone_low)}–${Number(a.zone_high)}` : 'ยังไม่มีโซน'}</span>{a.zone_mode === 'auto' && <span className="tag tag-opinion" style={{ marginLeft: 6 }}>ปรับอัตโนมัติ</span>}</div>
                 <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>
-                  {!a.active ? 'ปิดอยู่' : inZone ? 'อยู่ในโซนแล้ว!' : 'รอราคาเข้าโซน'}
+                  {!a.active ? 'ปิดอยู่' : inZone ? (a.state.muted ? `อยู่ในโซน แต่ไม่เตือนเพราะ “${a.state.muted}”` : 'อยู่ในโซนแล้ว!') : Number(a.zone_high) > 0 ? 'รอราคาเข้าโซน' : 'รอแนวรับที่ยืนยันแล้ว'}
                   {a.last_price ? ` · ล่าสุด $${Number(a.last_price).toFixed(2)} (${when(a.last_checked_at)})` : ' · ยังไม่ได้เช็ค'}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--muted)' }}>{(a.channels || []).map((c) => chLabel[c]).join(' · ')} · {a.frequency === 'once' ? 'ครั้งเดียว' : 'ทุกครั้ง'}</div>
+                <div style={{ fontSize: 11, color: 'var(--muted)' }}>{(a.channels || []).map((c) => chLabel[c]).join(' · ')} · {a.frequency === 'once' ? 'ครั้งเดียว' : 'ไม่เกินสัปดาห์ละครั้ง'}</div>
               </div>
               <button className="btn-ghost" style={{ height: 36, fontSize: 12 }} onClick={() => toggleActive(a)}>{a.active ? 'ปิด' : 'เปิด'}</button>
               <button className="btn-ghost" style={{ height: 36, fontSize: 12 }} onClick={() => remove(a)} aria-label={`ลบการแจ้งเตือน ${a.ticker}`}>ลบ</button>

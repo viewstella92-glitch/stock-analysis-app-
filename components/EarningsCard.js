@@ -43,7 +43,9 @@ function Tile({ v, label }) {
 }
 
 export default function EarningsCard({ ticker, info }) {
-  const { next, past, stats } = info;
+  const { past, stats } = info;
+  const skipped = info.next && info.next.unconfirmed ? info.next : null; // calendar probably missed a quarter
+  const next = skipped ? null : info.next;
   const cd = useCountdown(next && next.at);
   const [guess, setGuess] = useState(info.guess);
   const [saving, setSaving] = useState(false);
@@ -116,7 +118,7 @@ export default function EarningsCard({ ticker, info }) {
           </div>
         </div>
       ) : (
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>ยังไม่มีวันประกาศงบครั้งถัดไป</p>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>{skipped ? 'วันงบรอบหน้ายังไม่ยืนยัน (ปฏิทินน่าจะข้ามไปหนึ่งรอบ) จะขึ้นเองเมื่อมีวันจริง' : 'ยังไม่มีวันประกาศงบครั้งถัดไป'}</p>
       )}
 
       {hype && (

@@ -228,6 +228,12 @@ export default function WatchlistClient({ items, canAdd }) {
                 <span className="num muted" style={{ fontSize: 12 }}>
                   {s.name}{s.zone ? ` · แนวรับ $${s.zone.low}–${s.zone.high}` : ''}
                 </span>
+                {s.chart && (
+                  <span style={{ fontSize: 11, fontWeight: 600, color: s.chart.bias === 'up' ? 'var(--up-text)' : s.chart.bias === 'down' ? 'var(--down-text)' : 'var(--ink-2)' }}>
+                    {s.chart.bias === 'up' ? '▲' : s.chart.bias === 'down' ? '▼' : '◆'} {s.chart.label}
+                  </span>
+                )}
+                {s.pending && <span className="muted" style={{ fontSize: 11 }}>อาจเปลี่ยนเป็น “{s.pending}” · รอยืนยันวันที่ 2</span>}
                 <ZoneGauge s={s} inZone={inZone} />
                 {(s.verdictChange || (s.daysToEarnings !== null && s.daysToEarnings !== undefined && s.daysToEarnings <= 14)) && (
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
