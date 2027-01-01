@@ -4,11 +4,9 @@ import PriceChart from '@/components/PriceChart';
 import ChartAnalysis from '@/components/ChartAnalysis';
 import ReversalCard from '@/components/ReversalCard';
 import ValueProof from '@/components/ValueProof';
-import NoteCard from '@/components/NoteCard';
 import { DecisionCard, HealthCard, ImpliedCard } from '@/components/Decision';
 import { businessHealth, impliedGrowth } from '@/lib/business';
 import { decide } from '@/lib/decision';
-import { getNote, needsReview } from '@/lib/notes';
 import StockTabs from '@/components/StockTabs';
 import { CompanyCard, PlainCard, BeforeBuying, Terms } from '@/components/Understand';
 import { getCompany, companyIsOld } from '@/lib/company';
@@ -170,7 +168,7 @@ function RecoveryTimeline({ recovery, earningsDate }) {
 
 export default async function StockPage({ params, searchParams }) {
   const ticker = params.ticker.toUpperCase();
-  const [stock, facts, earningsInfo, company, note] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker), getEarningsInfo(ticker).catch(() => null), getCompany(ticker), getNote(ticker)]);
+  const [stock, facts, earningsInfo, company] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker), getEarningsInfo(ticker).catch(() => null), getCompany(ticker)]);
   // Automatic analysis is recomputed from the live data on every visit (and saved for the watchlist/alerts).
   const auto = stock ? (await analyzeStock(ticker, { stockRow: stock, facts }).catch(() => ({ auto: computeAuto(facts) }))).auto : computeAuto(facts);
   if (earningsInfo && earningsInfo.next && facts.earnings && facts.earnings.unconfirmed) earningsInfo.next.unconfirmed = true;
@@ -290,7 +288,6 @@ export default async function StockPage({ params, searchParams }) {
         tabs={[
           { k: 'sum', label: 'สรุป', node: (<>
       <DecisionCard data={decision} />
-      {stock && !stock.fallback && <NoteCard ticker={ticker} initial={note} due={needsReview(note, auto)} price={price} next={auto && auto.basis && auto.basis.nextEarnings ? thDate(auto.basis.nextEarnings, { year: false }) : null} />}
       <BeforeBuying data={beforeBuying(facts, auto)} />
           </>) },
           { k: 'know', label: 'ธุรกิจ', node: (<>
