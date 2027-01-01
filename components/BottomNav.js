@@ -4,6 +4,7 @@ export default function BottomNav({ active }) {
   const items = [
     { key: 'stocks', href: '/', label: 'หุ้น' },
     { key: 'alerts', href: '/alerts', label: 'แจ้งเตือน' },
+    { key: 'score', href: '/score', label: 'ความแม่น' },
     { key: 'settings', href: '/settings', label: 'ตั้งค่า' },
   ];
   return (

@@ -3,6 +3,7 @@ import { db, dbConfigured } from '@/lib/db';
 import { analyzeStock } from '@/lib/analyze';
 import { needsNewNarrative } from '@/lib/auto';
 import { notify } from '@/lib/notify';
+import { tradingDay } from '@/lib/stability';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -31,7 +32,11 @@ export async function GET(req) {
   for (const row of due) {
     if (left() < 6000) break;
     try {
-      const { auto, verdictChanged, verdictFrom } = await analyzeStock(row.ticker, { stockRow: row, withNarrative: false, forceSave: true, nightly: true });
+      const { auto, facts, verdictChanged, verdictFrom } = await analyzeStock(row.ticker, { stockRow: row, withNarrative: false, forceSave: true, nightly: true });
+      // Nightly record for the accuracy page (/score), whether or not the app was opened today.
+      if (auto && facts.quote && facts.quote.time) {
+        await db.upsert('sa_price_snapshots', [{ ticker: row.ticker, day: tradingDay(facts.quote.time), price: auto.analyzedPrice, verdict: auto.verdict }]).catch((e) => console.log('[snapshots]', e.message));
+      }
       if (verdictChanged) {
         const subject = `${row.ticker}: คำตัดสินเปลี่ยนเป็น “${auto.verdictLabel}”`;
         const text = `เดิม “${verdictFrom}” · ${auto.summary}`;
