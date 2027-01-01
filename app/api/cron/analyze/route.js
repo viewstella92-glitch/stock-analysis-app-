@@ -1,3 +1,4 @@
+import { ensurePicks } from '@/lib/picks';
 import { getMomentum } from '@/lib/momentum';
 import { NextResponse } from 'next/server';
 import { db, dbConfigured } from '@/lib/db';
@@ -87,7 +88,8 @@ export async function GET(req) {
     if (next) await refreshCompany(next.ticker);
   }
 
-  if (left() > 40000) await getMomentum().catch(() => null); // so the ranking opens instantly in the morning
+  if (left() > 40000) await ensurePicks().catch((e) => console.log('[picks]', e.message)); // first run of a new month publishes its list
+  if (left() > 30000) await getMomentum().catch(() => null); // so the ranking opens instantly in the morning
 
   return NextResponse.json({
     ok: true,

@@ -76,3 +76,24 @@ create table if not exists public.sa_company (
   checked_at timestamptz not null default now()
 );
 alter table public.sa_company enable row level security;
+
+-- One list per month (top fifth by 12-month momentum). Locked: after publishing, only the explanations (info) can be corrected.
+create table if not exists public.sa_picks (
+  month text primary key check (month ~ '^\d{4}-\d{2}$'),
+  day date not null,
+  picks jsonb not null,
+  universe jsonb not null,
+  info jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+alter table public.sa_picks enable row level security;
+create or replace function public.sa_picks_locked() returns trigger language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and (new.month, new.day, new.picks, new.universe, new.created_at) is not distinct from (old.month, old.day, old.picks, old.universe, old.created_at) then
+    return new;
+  end if;
+  raise exception 'monthly picks are locked once published';
+end $$;
+revoke all on function public.sa_picks_locked() from public, anon, authenticated;
+drop trigger if exists sa_picks_locked on public.sa_picks;
+create trigger sa_picks_locked before update or delete on public.sa_picks for each row execute function public.sa_picks_locked();

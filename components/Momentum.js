@@ -8,7 +8,7 @@ const big = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(0)}
 const date = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('th-TH', { timeZone: 'UTC', day: 'numeric', month: 'short' });
 export const GROUP = { lead: { word: 'กลุ่มนำ', bg: 'var(--lime)' }, mid: { word: 'กลางๆ', bg: '#edeaf5' }, low: { word: 'กลุ่มท้าย', bg: '#ffb3a7' } };
 
-function useJson(url) {
+export function useJson(url) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   useEffect(() => {
@@ -41,24 +41,8 @@ export function MomentumCard({ ticker }) {
           <div className="num muted" style={{ fontSize: 13, lineHeight: 1.5 }}>{m.group === 'lead' ? 'เข้าเกณฑ์แนวที่เคยมีแนวโน้มชนะตลาด แต่ไม่การันตี และกลับทิศได้แรง' : `จะเข้ากลุ่มนำต้องได้ราว ${big(d.cut)} ขึ้นไป`}</div>
         </>
       )}
-      <Link href="/momentum" style={{ fontSize: 13, fontWeight: 700 }}>ดูว่าเชื่อได้แค่ไหน และตัวไหนนำอยู่ ›</Link>
+      <Link href="/momentum" style={{ fontSize: 13, fontWeight: 700 }}>ดูรายชื่อเดือนนี้ และผลจริง ›</Link>
     </section>
-  );
-}
-
-// Home: one line that answers "which of mine fit the rule?"
-export function MomentumStrip() {
-  const [d] = useJson('/api/momentum');
-  const lead = d ? d.mine.filter((m) => m.group === 'lead').map((m) => m.t) : [];
-  return (
-    <Link href="/momentum" className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 16px 0', padding: '14px 16px', textDecoration: 'none' }}>
-      <span aria-hidden="true" style={{ fontSize: 24 }}>🚀</span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <strong style={{ display: 'block', fontSize: 16 }}>ตามแรงส่ง</strong>
-        <span style={{ fontSize: 14, lineHeight: 1.45 }}>{!d ? 'แนวที่เคยมีแนวโน้มชนะตลาด' : lead.length ? `ของเราอยู่กลุ่มนำ: ${lead.slice(0, 5).join(', ')}${lead.length > 5 ? ` +${lead.length - 5}` : ''}` : 'ตอนนี้ไม่มีหุ้นของเราอยู่กลุ่มนำ ดูว่าตัวไหนนำ'}</span>
-      </span>
-      <span aria-hidden="true" style={{ fontSize: 20 }}>›</span>
-    </Link>
   );
 }
 
@@ -66,11 +50,10 @@ export function MomentumToday() {
   const [d, err] = useJson('/api/momentum');
   if (!d) return <section className="card section"><p className="muted" role="status" style={{ margin: 0, fontSize: 14 }}>{err || 'กำลังจัดอันดับหุ้นใหญ่ราว 110 ตัว…'}</p></section>;
   const mine = [...d.mine].sort((a, b) => (b.mom ?? -1e9) - (a.mom ?? -1e9));
-  const own = new Set(d.mine.map((m) => m.t));
   return (
     <>
       <section className="card section">
-        <div className="section-head"><h2 className="h3">หุ้นของเรา</h2><span className="tag tag-fact">ถึง {date(d.day)}</span></div>
+        <div className="section-head"><h2 className="h3">หุ้นของเราแรงแค่ไหน</h2><span className="tag tag-fact">ถึง {date(d.day)}</span></div>
         <div>
           {mine.map((m) => (
             <Link key={m.t} href={`/stock/${m.t}`} className="row-dash" style={{ textDecoration: 'none' }}>
@@ -81,13 +64,6 @@ export function MomentumToday() {
           ))}
         </div>
       </section>
-      <section className="card section">
-        <div className="section-head"><h2 className="h3">กลุ่มนำตอนนี้</h2><span className="tag tag-fact">{d.lead.length} จาก {d.total} ตัว</span></div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {d.lead.map((x) => <Link key={x.t} href={`/stock/${x.t}`} className="num" style={{ textDecoration: 'none', border: '2px solid var(--ink)', borderRadius: 12, padding: '8px 10px', fontSize: 13, background: own.has(x.t) ? 'var(--lime)' : '#fff' }}><strong>{x.t}</strong> {big(x.mom)}</Link>)}
-        </div>
-        <p className="source" style={{ margin: 0 }}>20% บนของหุ้นใหญ่สหรัฐฯ ที่แอพใช้ทดสอบ เรียงจากผลตอบแทน 12 เดือน ไม่นับเดือนล่าสุด · เป็นผลจากสูตร ไม่ใช่คำแนะนำให้ซื้อ</p>
-      </section>
     </>
   );
 }
@@ -97,7 +73,7 @@ const WORD = { good: ['หลักฐานดี', 'var(--up-bg)'], maybe: ['�
 
 export function MomentumProof() {
   const [d, err] = useJson('/api/score/edge');
-  if (!d) return <section className="card section"><h2 className="h3">เชื่อได้แค่ไหน</h2><p className="muted" role="status" style={{ margin: 0, fontSize: 14 }}>{err || 'กำลังทดสอบย้อนหลัง อาจใช้เวลา 1-2 นาทีในครั้งแรก…'}</p></section>;
+  if (!d) return <section className="card section"><h2 className="h3">ทดสอบย้อนหลังได้ผลยังไง</h2><p className="muted" role="status" style={{ margin: 0, fontSize: 14 }}>{err || 'กำลังทดสอบย้อนหลัง อาจใช้เวลา 1-2 นาทีในครั้งแรก…'}</p></section>;
   const mom = d.rows.find((r) => r.key === 'mom');
   const w = edgeWord(mom);
   const funds = d.funds.filter((f) => f.rule === 'mom');
@@ -106,7 +82,7 @@ export function MomentumProof() {
   return (
     <>
       <section className="card section">
-        <h2 className="h3">เชื่อได้แค่ไหน</h2>
+        <h2 className="h3">ทดสอบย้อนหลังได้ผลยังไง</h2>
         <div className="sticker" style={{ textAlign: 'left', fontSize: 16, background: WORD[w][1] }}>{w === 'good' ? 'เคยชนะค่อนข้างชัด แต่ไม่การันตี' : w === 'maybe' ? 'มีแววที่สุดที่ทดสอบ แต่ยังไม่ชัดพอจะการันตี' : 'ตอนนี้หลักฐานอ่อนลงแล้ว อย่าเพิ่งใช้'}</div>
         <div style={{ fontSize: 14, lineHeight: 1.6 }}>
           <strong>ซื้อทั้งกลุ่มนำ ปรับทุกเดือน {years} ปี</strong><br />
