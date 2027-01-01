@@ -191,7 +191,7 @@ export default function AlertsClient({ options, initialTicker, price }) {
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 15, fontWeight: 700 }}>{a.ticker} <span className="num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{Number(a.zone_high) > 0 ? `$${Number(a.zone_low)}–${Number(a.zone_high)}` : 'ยังไม่มีโซน'}</span>{a.zone_mode === 'auto' && <span className="tag tag-opinion" style={{ marginLeft: 6 }}>ปรับอัตโนมัติ</span>}</div>
                 <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>
-                  {!a.active ? 'ปิดอยู่' : inZone ? (a.state.muted ? `อยู่ในโซน แต่ไม่เตือนเพราะ “${a.state.muted}”` : 'อยู่ในโซนแล้ว!') : Number(a.zone_high) > 0 ? 'รอราคาเข้าโซน' : 'รอแนวรับที่ยืนยันแล้ว'}
+                  {!a.active ? 'ปิดอยู่' : inZone ? (a.state.muted ? `อยู่ในโซน แต่ไม่เตือนเพราะ “${a.state.muted}”` : a.state.quiet ? 'อยู่ในโซน แต่ยังขาลง จึงบอกแค่ในแอพ' : 'อยู่ในโซนแล้ว!') : Number(a.zone_high) > 0 ? 'รอราคาเข้าโซน' : 'รอแนวรับที่ยืนยันแล้ว'}
                   {a.last_price ? ` · ล่าสุด $${Number(a.last_price).toFixed(2)} (${when(a.last_checked_at)})` : ' · ยังไม่ได้เช็ค'}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--muted)' }}>{(a.channels || []).map((c) => chLabel[c]).join(' · ')} · {a.frequency === 'once' ? 'ครั้งเดียว' : 'ไม่เกินสัปดาห์ละครั้ง'}</div>

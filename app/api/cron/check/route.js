@@ -74,11 +74,16 @@ export async function GET(req) {
     state.zoneOk = state.inZone && !state.muted;
     const prevZoneOk = prev.zoneOk === undefined ? prev.inZone : prev.zoneOk;
 
+    // Entering the zone in a downtrend did no better than a random day in the 2-year replay (/score): app only, no push.
+    state.quiet = Boolean(isAuto && state.zoneOk && trends[a.ticker] === 'down');
+
     const triggers = [];
     const url = `/stock/${a.ticker}`;
-    if (state.zoneOk && !prevZoneOk) {
+    if (state.zoneOk && (!prevZoneOk || (prev.quiet && !state.quiet))) {
       triggers.push({
         kind: 'zone',
+        key: state.quiet ? 'zoneQuiet' : 'zone',
+        quiet: state.quiet,
         subject: `${a.ticker} เข้าโซนซื้อแล้ว`,
         text: `ราคา ${fmt(p)} อยู่ใน${a.zone_label || 'โซนซื้อ'} ${fmt(a.zone_low)}–${fmt(a.zone_high)}${isAuto ? '' : ' ที่คุณตั้งไว้'}${auto ? ` · ${auto.verdictLabel}${auto.chart ? ` · ${auto.chart.label}` : ''}` : ''}${trends[a.ticker] === 'down' ? ' · ⚠️ ยังเป็นขาลง แนวรับเสี่ยงหลุด แบ่งไม้และตั้งจุดตัดขาดทุน' : ''}`,
       });
@@ -93,9 +98,9 @@ export async function GET(req) {
 
     const fired = [];
     for (const t of triggers) {
-      if (a.frequency === 'every' && lastSent[t.kind] && now - lastSent[t.kind] < COOLDOWN_MS[t.kind]) continue;
-      const sent = await notify(a.channels || ['app', 'push'], t.subject, t.text, url);
-      state.lastSent[t.kind] = now;
+      if (a.frequency === 'every' && lastSent[t.key || t.kind] && now - lastSent[t.key || t.kind] < COOLDOWN_MS[t.kind]) continue;
+      const sent = await notify(t.quiet ? ['app'] : a.channels || ['app', 'push'], t.subject, t.text, url);
+      state.lastSent[t.key || t.kind] = now;
       await db.insert('sa_alert_events', [{ alert_id: a.id, ticker: a.ticker, kind: t.kind, price: p, message: `${t.subject} · ${t.text}`, channels: sent }]);
       fired.push(t.kind);
     }

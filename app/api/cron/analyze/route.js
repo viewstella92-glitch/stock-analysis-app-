@@ -4,6 +4,7 @@ import { analyzeStock } from '@/lib/analyze';
 import { needsNewNarrative } from '@/lib/auto';
 import { notify } from '@/lib/notify';
 import { tradingDay } from '@/lib/stability';
+import { refreshCompany, companyIsOld } from '@/lib/company';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -62,6 +63,13 @@ export async function GET(req) {
       await analyzeStock(row.ticker, { stockRow: fresh[0] || row, withNarrative: true });
       written.push(row.ticker);
     } catch {}
+  }
+
+  // 3) spare time: one missing or month-old company explanation per run
+  if (!due.length && !needAi.length) {
+    const have = await db.select('sa_company', 'select=ticker,checked_at').catch(() => null);
+    const next = have && stocks.find((s) => companyIsOld(have.find((h) => h.ticker === s.ticker)));
+    if (next) await refreshCompany(next.ticker);
   }
 
   return NextResponse.json({

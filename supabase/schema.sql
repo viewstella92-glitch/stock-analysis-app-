@@ -67,3 +67,12 @@ create table if not exists public.sa_price_snapshots (
   primary key (ticker, day)
 );
 alter table public.sa_price_snapshots enable row level security;
+
+-- Plain-Thai explanation of each company, written from its latest SEC filing (see lib/company.js).
+create table if not exists public.sa_company (
+  ticker text primary key,
+  data jsonb,
+  filing text,
+  checked_at timestamptz not null default now()
+);
+alter table public.sa_company enable row level security;

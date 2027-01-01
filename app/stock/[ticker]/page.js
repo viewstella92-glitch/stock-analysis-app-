@@ -2,6 +2,10 @@ import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import PriceChart from '@/components/PriceChart';
 import ChartAnalysis from '@/components/ChartAnalysis';
+import StockTabs from '@/components/StockTabs';
+import { CompanyCard, PlainCard, BeforeBuying, Terms } from '@/components/Understand';
+import { getCompany, companyIsOld } from '@/lib/company';
+import { plainNumbers, beforeBuying } from '@/lib/plain';
 import { getStock } from '@/lib/stocks';
 import { getStockFacts } from '@/lib/facts';
 import { getMetrics } from '@/lib/finnhub';
@@ -157,7 +161,7 @@ function RecoveryTimeline({ recovery, earningsDate }) {
 
 export default async function StockPage({ params, searchParams }) {
   const ticker = params.ticker.toUpperCase();
-  const [stock, facts, earningsInfo] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker), getEarningsInfo(ticker).catch(() => null)]);
+  const [stock, facts, earningsInfo, company] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker), getEarningsInfo(ticker).catch(() => null), getCompany(ticker)]);
   // Automatic analysis is recomputed from the live data on every visit (and saved for the watchlist/alerts).
   const auto = stock ? (await analyzeStock(ticker, { stockRow: stock, facts }).catch(() => ({ auto: computeAuto(facts) }))).auto : computeAuto(facts);
   if (earningsInfo && earningsInfo.next && facts.earnings && facts.earnings.unconfirmed) earningsInfo.next.unconfirmed = true;
@@ -235,16 +239,6 @@ export default async function StockPage({ params, searchParams }) {
         <PriceChart history={facts.history} source={facts.historySource} zone={a && a.zones ? a.zones.accumulate : null} levels={isAuto && a.levels ? a.levels : null} />
       </section>
 
-      <nav className="jump" aria-label="ไปที่หัวข้อ">
-        {a && <a className="chip active" href="#verdict">สรุป</a>}
-        {facts.chart && <a className="chip" href="#chart">อ่านกราฟ</a>}
-        {a && <a className="chip" href="#zone">โซนราคา</a>}
-        {earningsInfo && (earningsInfo.next || earningsInfo.past.length > 0) && <a className="chip" href="#earnings">ฤดูงบ</a>}
-        {a && a.recovery && <a className="chip" href="#recovery">{isAuto ? 'ช่วงรอพิสูจน์' : 'ช่วงฟื้นตัว'}</a>}
-        <a className="chip" href="#numbers">ตัวเลข</a>
-        {a && <a className="chip" href="#why">ทำไมร่วง</a>}
-      </nav>
-
       {!a && (
         <section className="card section">
           <h2 className="h3">ข้อมูลยังไม่พอสำหรับวิเคราะห์อัตโนมัติ</h2>
@@ -299,72 +293,16 @@ export default async function StockPage({ params, searchParams }) {
         </section>
       )}
 
+      <StockTabs
+        tabs={[
+          { k: 'know', label: 'รู้จักหุ้น', node: (<>
+      <CompanyCard ticker={ticker} company={company} old={companyIsOld(company)} />
+      <PlainCard items={plainNumbers(facts)} annual={s && s.annual} />
+      <BeforeBuying data={beforeBuying(facts, auto)} />
+      <Terms />
+          </>) },
+          { k: 'chart', label: 'กราฟ', node: (<>
       {facts.chart && <ChartAnalysis chart={facts.chart} />}
-
-      {isAuto && a.checks && (
-        <section className="card section">
-          <div className="section-head">
-            <h2 className="h3">เช็คลิสต์พื้นฐาน</h2>
-            <span className="tag tag-fact">ผ่าน {a.checks.filter((c) => c.ok === true).length}/{a.checks.filter((c) => c.ok !== null).length}</span>
-          </div>
-          <div>
-            {a.checks.map((c) => (
-              <div key={c.key} className="row-dash">
-                <span aria-hidden="true" style={{ width: 26, height: 26, flex: 'none', borderRadius: 13, border: '2px solid var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, background: c.ok === true ? 'var(--lime)' : c.ok === false ? 'var(--down-bg)' : '#edeaf5' }}>{c.ok === true ? '✓' : c.ok === false ? '✗' : '?'}</span>
-                <span style={{ fontSize: 14, flex: 1 }}>{c.label}<span className="sr-only">{c.ok === true ? ' ผ่าน' : c.ok === false ? ' ไม่ผ่าน' : ' ไม่มีข้อมูล'}</span></span>
-                <span className="num muted" style={{ fontSize: 13 }}>{c.value}</span>
-              </div>
-            ))}
-          </div>
-          <details>
-            <summary style={{ fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>วิธีคิดมูลค่าเหมาะสมและคำตัดสิน</summary>
-            <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: 1.6, color: 'var(--ink-2)' }}>
-              {a.methodNote}. {a.zones && a.zones.accumulate && a.zones.accumulate.source === 'support' ? 'โซนสะสม = แนวรับจริงจากกราฟราคา (ไม่ได้มาจากสูตรมูลค่า)' : 'โซนสะสม = ต่ำกว่ามูลค่าเหมาะสม 15–30%'} · Base/Bull = 95–105% / 125–140% ของมูลค่าเหมาะสม · “โอกาสจริง” เมื่อราคาต่ำกว่ามูลค่าเหมาะสมอย่างน้อย 15% และพื้นฐานผ่านอย่างน้อย 3 ข้อ · “กับดัก” เมื่อราคาถูกแต่ธุรกิจแย่ลง · “แพงกว่าปกติ” เมื่อราคาสูงกว่ามูลค่าเหมาะสมเกิน 20%
-            </p>
-          </details>
-        </section>
-      )}
-
-      {isAuto && (a.multiple || a.peers) && (
-        <section id="value" className="card section">
-          <div className="section-head">
-            <h2 className="h3">วัดมูลค่าแบบไหน</h2>
-            {a.kind && <span className="tag tag-fact">{a.kind.label}</span>}
-          </div>
-          {a.multiple && (
-            <div className="grid-2">
-              <Metric label={`${a.multiple.name} ตอนนี้`} value={`${a.multiple.now}x`} source="คำนวณจากราคาล่าสุด" />
-              <Metric label={`${a.multiple.name} เหมาะสม`} value={a.multiple.fair ? `${a.multiple.fair}x` : 'เป็นช่วง'} sub={a.fairRange ? `มูลค่า ${money(a.fairRange.low)}–${money(a.fairRange.high)}` : a.fair ? `มูลค่าเหมาะสม ${money(a.fair)}` : null} bg="var(--sky)" source="ดู “วิธีคิด” ด้านบน" />
-            </div>
-          )}
-          {a.peers && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 14, fontWeight: 700, flex: 1 }}>เทียบบริษัทกลุ่มเดียวกัน</span>
-                <span className="tag" style={{ fontWeight: 700, background: a.peers.label === 'ถูกกว่ากลุ่ม' ? 'var(--lime)' : a.peers.label === 'แพงกว่ากลุ่ม' ? 'var(--down-bg)' : '#edeaf5' }}>{a.peers.label}</span>
-              </div>
-              <div className="row-dash">
-                <span style={{ fontSize: 14, fontWeight: 800, minWidth: 56 }}>{ticker}</span>
-                <span className="muted" style={{ fontSize: 12, flex: 1 }}>หุ้นตัวนี้</span>
-                <span className="num" style={{ fontSize: 14, fontWeight: 800 }}>{a.peers.name} {a.peers.self}x</span>
-              </div>
-              {a.peers.list.map((p) => (
-                <Link key={p.symbol} href={`/stock/${p.symbol}`} className="row-dash" style={{ textDecoration: 'none' }}>
-                  <span style={{ fontSize: 14, fontWeight: 700, minWidth: 56 }}>{p.symbol}</span>
-                  <span className="muted" style={{ fontSize: 12, flex: 1 }} />
-                  <span className="num" style={{ fontSize: 14 }}>{p.v}x</span>
-                </Link>
-              ))}
-              <div className="row-dash">
-                <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>ค่ากลางของกลุ่ม ({a.peers.n} บริษัท)</span>
-                <span className="num" style={{ fontSize: 14, fontWeight: 700 }}>{a.peers.median}x</span>
-              </div>
-              {a.peers.note && <p className="warn" style={{ margin: 0 }}>{a.peers.note}</p>}
-              <span className="source">{a.peers.source} · ใช้เป็นข้อมูลประกอบ ไม่ได้นับในคำตัดสิน เพราะบริษัทในกลุ่มอาจทำธุรกิจต่างกันมาก</span>
-            </div>
-          )}
-        </section>
-      )}
 
       {isAuto && (
         <section id="zone" className="card section">
@@ -452,6 +390,73 @@ export default async function StockPage({ params, searchParams }) {
         </section>
       )}
 
+          </>) },
+          { k: 'value', label: 'มูลค่า', node: (<>
+      {isAuto && a.checks && (
+        <section id="checks" className="card section">
+          <div className="section-head">
+            <h2 className="h3">เช็คลิสต์พื้นฐาน</h2>
+            <span className="tag tag-fact">ผ่าน {a.checks.filter((c) => c.ok === true).length}/{a.checks.filter((c) => c.ok !== null).length}</span>
+          </div>
+          <div>
+            {a.checks.map((c) => (
+              <div key={c.key} className="row-dash">
+                <span aria-hidden="true" style={{ width: 26, height: 26, flex: 'none', borderRadius: 13, border: '2px solid var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, background: c.ok === true ? 'var(--lime)' : c.ok === false ? 'var(--down-bg)' : '#edeaf5' }}>{c.ok === true ? '✓' : c.ok === false ? '✗' : '?'}</span>
+                <span style={{ fontSize: 14, flex: 1 }}>{c.label}<span className="sr-only">{c.ok === true ? ' ผ่าน' : c.ok === false ? ' ไม่ผ่าน' : ' ไม่มีข้อมูล'}</span></span>
+                <span className="num muted" style={{ fontSize: 13 }}>{c.value}</span>
+              </div>
+            ))}
+          </div>
+          <details>
+            <summary style={{ fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>วิธีคิดมูลค่าเหมาะสมและคำตัดสิน</summary>
+            <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: 1.6, color: 'var(--ink-2)' }}>
+              {a.methodNote}. {a.zones && a.zones.accumulate && a.zones.accumulate.source === 'support' ? 'โซนสะสม = แนวรับจริงจากกราฟราคา (ไม่ได้มาจากสูตรมูลค่า)' : 'โซนสะสม = ต่ำกว่ามูลค่าเหมาะสม 15–30%'} · Base/Bull = 95–105% / 125–140% ของมูลค่าเหมาะสม · “โอกาสจริง” เมื่อราคาต่ำกว่ามูลค่าเหมาะสมอย่างน้อย 15% และพื้นฐานผ่านอย่างน้อย 3 ข้อ · “กับดัก” เมื่อราคาถูกแต่ธุรกิจแย่ลง · “แพงกว่าปกติ” เมื่อราคาสูงกว่ามูลค่าเหมาะสมเกิน 20%
+            </p>
+          </details>
+        </section>
+      )}
+
+      {isAuto && (a.multiple || a.peers) && (
+        <section id="value" className="card section">
+          <div className="section-head">
+            <h2 className="h3">วัดมูลค่าแบบไหน</h2>
+            {a.kind && <span className="tag tag-fact">{a.kind.label}</span>}
+          </div>
+          {a.multiple && (
+            <div className="grid-2">
+              <Metric label={`${a.multiple.name} ตอนนี้`} value={`${a.multiple.now}x`} source="คำนวณจากราคาล่าสุด" />
+              <Metric label={`${a.multiple.name} เหมาะสม`} value={a.multiple.fair ? `${a.multiple.fair}x` : 'เป็นช่วง'} sub={a.fairRange ? `มูลค่า ${money(a.fairRange.low)}–${money(a.fairRange.high)}` : a.fair ? `มูลค่าเหมาะสม ${money(a.fair)}` : null} bg="var(--sky)" source="ดู “วิธีคิด” ด้านบน" />
+            </div>
+          )}
+          {a.peers && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 14, fontWeight: 700, flex: 1 }}>เทียบบริษัทกลุ่มเดียวกัน</span>
+                <span className="tag" style={{ fontWeight: 700, background: a.peers.label === 'ถูกกว่ากลุ่ม' ? 'var(--lime)' : a.peers.label === 'แพงกว่ากลุ่ม' ? 'var(--down-bg)' : '#edeaf5' }}>{a.peers.label}</span>
+              </div>
+              <div className="row-dash">
+                <span style={{ fontSize: 14, fontWeight: 800, minWidth: 56 }}>{ticker}</span>
+                <span className="muted" style={{ fontSize: 12, flex: 1 }}>หุ้นตัวนี้</span>
+                <span className="num" style={{ fontSize: 14, fontWeight: 800 }}>{a.peers.name} {a.peers.self}x</span>
+              </div>
+              {a.peers.list.map((p) => (
+                <Link key={p.symbol} href={`/stock/${p.symbol}`} className="row-dash" style={{ textDecoration: 'none' }}>
+                  <span style={{ fontSize: 14, fontWeight: 700, minWidth: 56 }}>{p.symbol}</span>
+                  <span className="muted" style={{ fontSize: 12, flex: 1 }} />
+                  <span className="num" style={{ fontSize: 14 }}>{p.v}x</span>
+                </Link>
+              ))}
+              <div className="row-dash">
+                <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>ค่ากลางของกลุ่ม ({a.peers.n} บริษัท)</span>
+                <span className="num" style={{ fontSize: 14, fontWeight: 700 }}>{a.peers.median}x</span>
+              </div>
+              {a.peers.note && <p className="warn" style={{ margin: 0 }}>{a.peers.note}</p>}
+              <span className="source">{a.peers.source} · ใช้เป็นข้อมูลประกอบ ไม่ได้นับในคำตัดสิน เพราะบริษัทในกลุ่มอาจทำธุรกิจต่างกันมาก</span>
+            </div>
+          )}
+        </section>
+      )}
+
       {isAuto && a.basis && a.basis.unconfirmedEarnings && (
         <p className="warn" style={{ margin: '20px 16px 0', fontSize: 13, lineHeight: 1.5 }}>
           วันงบรอบหน้ายังไม่ยืนยัน: ปฏิทินบอก {thDate(a.basis.unconfirmedEarnings)} ซึ่งห่างจากงบล่าสุดผิดปกติ น่าจะข้ามไปหนึ่งรอบ จึงยังไม่คำนวณช่วงรอพิสูจน์
@@ -485,6 +490,9 @@ export default async function StockPage({ params, searchParams }) {
         </section>
       )}
 
+      {!a && <p className="muted" style={{ margin: 20, fontSize: 14 }}>ข้อมูลยังไม่พอสำหรับประเมินมูลค่า</p>}
+          </>) },
+          { k: 'money', label: 'งบ & ข่าว', node: (<>
       {earningsInfo && (earningsInfo.next || earningsInfo.past.length > 0) && <EarningsCard ticker={ticker} info={earningsInfo} />}
 
       <section id="numbers" style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -588,6 +596,9 @@ export default async function StockPage({ params, searchParams }) {
           )}
         </section>
       )}
+          </>) },
+        ]}
+      />
       <p className="source" style={{ margin: '12px 20px 0' }}>ข้อมูลเพื่อประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
       <BottomNav active="stocks" />
     </main>

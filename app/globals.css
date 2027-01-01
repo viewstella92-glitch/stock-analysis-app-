@@ -189,3 +189,14 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   .bull, .story-ring.unseen, .gauge > i, .flip-in, .changed-badge, .sv, .sv-body { animation: none !important; }
   .confetti { display: none; }
 }
+
+/* ---------- Stock tabs ---------- */
+.stock-tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 18px 0 0; padding: 10px 16px; background: var(--bg); }
+.stock-tabs button { height: 44px; border: 2px solid transparent; border-radius: 14px; background: transparent; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
+.stock-tabs button.on { background: var(--lime); border-color: var(--ink); color: var(--ink); }
+.stock-tabs button:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+[role='tabpanel'] section[id] { scroll-margin-top: 70px; }
+.term { border-bottom: 1px dashed var(--dash); }
+.term:last-child { border-bottom: none; }
+.term summary { cursor: pointer; padding: 12px 0; font-size: 14px; font-weight: 700; }
+.term p { margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
