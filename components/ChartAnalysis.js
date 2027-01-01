@@ -5,7 +5,7 @@ const TONE = {
   down: { icon: '▼', bg: 'var(--down-bg)', color: 'var(--down-text)', name: 'ฝั่งลง' },
   flat: { icon: '◆', bg: '#edeaf5', color: 'var(--muted)', name: 'กลางๆ' },
 };
-const HEAD = { up: 'var(--lime)', down: 'var(--down-bg)', turning: 'var(--yellow)', mixed: 'var(--sky)' };
+const HEAD = { up: 'var(--up-bg)', down: 'var(--down-bg)', turning: 'var(--yellow)', mixed: 'var(--sky)' };
 
 function Waits({ title, items, bg }) {
   if (!items.length) return null;
