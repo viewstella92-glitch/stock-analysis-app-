@@ -6,6 +6,8 @@ import RecapCard from '@/components/RecapCard';
 import { getHomeItems, saveSnapshots, greetingTime } from '@/lib/home';
 import { arrange } from '@/lib/focus';
 import PicksCard from '@/components/PicksCard';
+import ReadyCard from '@/components/ReadyCard';
+import { readyList } from '@/lib/ready';
 import SpreadCard from '@/components/SpreadCard';
 import Link from 'next/link';
 import { latestPicks } from '@/lib/picks';
@@ -28,8 +30,10 @@ export default async function Home() {
         <p className="warn" style={{ margin: '12px 16px 0' }}>ยังไม่ได้ใส่ FINNHUB_API_KEY ราคาจะยังไม่ขึ้น</p>
       )}
 
-      <h2 style={{ margin: '24px 16px 0', fontSize: 18, fontWeight: 800 }}>หุ้นที่ติดตาม</h2>
       <TodayList today={today} />
+      {items.length > 0 && <ReadyCard data={readyList(items)} />}
+
+      <h2 style={{ margin: '24px 16px 0', fontSize: 18, fontWeight: 800 }}>หุ้นที่ติดตาม</h2>
       <WatchlistClient items={list} canAdd={!stocks.some((s) => s.fallback)} />
 
       {items.length > 2 && <SpreadCard />}

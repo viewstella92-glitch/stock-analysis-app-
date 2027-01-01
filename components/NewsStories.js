@@ -58,12 +58,7 @@ function NewsSlide({ n, group }) {
         {group.broken && (
           <span className="tag" style={{ background: '#ffb3a7', border: '1.5px solid var(--ink)', fontSize: 12 }}>⚠️ หลุดแนวรับ</span>
         )}
-        {group.nearZone && (
-          <span className="tag" style={{ background: 'var(--yellow)', border: '1.5px solid var(--ink)', fontSize: 12 }}>
-            {group.inZone ? (group.downtrend ? '🎯 ที่แนวรับ · ขาลง' : '🎯 อยู่ที่แนวรับ') : `🎯 ใกล้แนวรับ (อีก ${group.zoneDist.toFixed(1)}%)`}
-          </span>
-        )}
-      </div>
+        </div>
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginTop: 4 }}>
         <Bull mood={mood.bull} badge={mood.badge} size={58} />

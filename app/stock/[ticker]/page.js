@@ -291,7 +291,7 @@ export default async function StockPage({ params, searchParams }) {
       <StockTabs
         tabs={[
           { k: 'sum', label: 'สรุป', node: (<>
-      <HoldCard ticker={ticker} signs={signs} zone={facts.levels && facts.levels.zone} price={price} />
+      <HoldCard ticker={ticker} signs={signs} top={facts.history && facts.history.length >= 200 ? Math.max(...facts.history.map((b) => b.close)) : null} price={price} />
       {review && (
         <a href="#review" className="card num" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, margin: '16px 16px 0', padding: '14px 18px', textDecoration: 'none', fontSize: 14 }}>
           <span><strong style={{ fontSize: 16 }}>งบล่าสุด: ดีขึ้น {review.up} แย่ลง {review.down}</strong><br />{review.verdict}</span><span aria-hidden="true" style={{ fontSize: 20 }}>›</span>

@@ -41,6 +41,7 @@ export default function ReversalCard({ rev }) {
           </span>
         </div>
       )}
+      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>ถ้าซื้อเพื่อถือยาว ไม่จำเป็นต้องรอให้ผ่านครบ หุ้นธุรกิจดีที่ร่วงแล้วเด้งกลับ ถือ 3 ปีได้ผลแย่กว่าซื้อเดือนไหนก็ได้ <a href="#when">ดูตัวเลข</a></p>
       <PatternProof />
     </section>
   );

@@ -64,19 +64,6 @@ function buildSlides(d) {
     });
   }
 
-  if (d.closest) {
-    s.push({
-      id: 'closest',
-      className: 'mood-good',
-      node: (
-        <Slide kicker="🎯 ขยับเข้าใกล้โซนซื้อที่สุด" big={d.closest.ticker} bull="happy">
-          จากห่างโซน {d.closest.zoneThen.toFixed(1)}% เหลือ{' '}
-          <strong>{d.closest.zoneNow === 0 ? 'อยู่ในโซนแล้ว!' : `${d.closest.zoneNow.toFixed(1)}%`}</strong>
-        </Slide>
-      ),
-    });
-  }
-
   if (d.inZone.length) {
     s.push({
       id: 'inzone',
@@ -188,7 +175,7 @@ export default function RecapCard() {
         <span style={{ fontSize: 30 }} aria-hidden="true">🎁</span>
         <span style={{ flex: 1 }}>
           <strong style={{ fontSize: 16, display: 'block' }}>สรุปสัปดาห์ของบูล</strong>
-          <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>{loading ? 'กำลังเตรียมสรุป…' : 'พุ่งแรงสุด ร่วงหนักสุด ใกล้โซนสุด'}</span>
+          <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>{loading ? 'กำลังเตรียมสรุป…' : 'พุ่งแรงสุด ร่วงหนักสุด งบที่กำลังมา'}</span>
         </span>
         <span style={{ fontSize: 20 }} aria-hidden="true">▶</span>
       </button>

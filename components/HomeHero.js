@@ -8,7 +8,7 @@ const CHEERS = ['อดทนคือกุญแจ 🔑', 'เข้าใจ
 
 // Greeting at the top of the home screen.
 export default function HomeHero({ hello, today, count }) {
-  const [line, setLine] = useState(today.length ? `หุ้นของเรามี ${today.length} ตัวที่ควรดูวันนี้` : count ? 'วันนี้ไม่มีอะไรด่วน พักได้เลย' : 'เพิ่มหุ้นตัวแรกที่อยากติดตามได้เลย');
+  const [line, setLine] = useState(today.length ? `มี ${today.length} ตัวที่มีเรื่องใหม่` : count ? 'วันนี้ไม่มีอะไรด่วน พักได้เลย' : 'เพิ่มหุ้นตัวแรกที่อยากติดตามได้เลย');
   const [jump, setJump] = useState(0);
   function poke() {
     setJump((j) => j + 1);
