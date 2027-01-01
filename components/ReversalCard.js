@@ -1,7 +1,7 @@
 import PatternProof from './PatternProof';
 import { thDate } from '@/lib/format';
 
-const BG = { confirmed: 'var(--lime)', breakout: 'var(--yellow)', base: 'var(--yellow)', pause: '#edeaf5', falling: 'var(--down-bg)', failed: '#ffb3a7', up: 'var(--up-bg)' };
+const BG = { confirmed: 'var(--up-bg)', breakout: 'var(--yellow)', base: 'var(--yellow)', pause: '#edeaf5', falling: 'var(--down-bg)', failed: '#ffb3a7', up: 'var(--up-bg)' };
 const STATE = { forming: 'ยังไม่ยืนยัน', confirmed: 'ยืนยันแล้ว', failed: 'ทะลุหลอก', done: 'ถึงเป้าแล้ว' };
 
 // "Is it turning up yet?" — five steps in order, the pattern's key prices, and how often such patterns worked.
