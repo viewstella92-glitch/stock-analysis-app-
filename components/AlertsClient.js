@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import PushToggle from './PushToggle';
 import { tone } from '@/lib/tone';
 
-const KIND = { zone: 'เข้าโซน', support: 'หลุดแนวรับ', target: 'ถึงเป้า', verdict: 'คำตัดสินเปลี่ยน', earnings_soon: 'งบใกล้ออก', earnings_result: 'ผลงบ' };
+const KIND = { zone: 'เข้าโซน', support: 'หลุดแนวรับ', target: 'ถึงเป้า', verdict: 'คำตัดสินเปลี่ยน', pattern: 'รูปแบบกราฟ', earnings_soon: 'งบใกล้ออก', earnings_result: 'ผลงบ' };
 
 function when(iso) {
   return new Date(iso).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

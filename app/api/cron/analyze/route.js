@@ -33,10 +33,24 @@ export async function GET(req) {
   for (const row of due) {
     if (left() < 6000) break;
     try {
-      const { auto, facts, verdictChanged, verdictFrom } = await analyzeStock(row.ticker, { stockRow: row, withNarrative: false, forceSave: true, nightly: true });
+      const { auto, prev, facts, verdictChanged, verdictFrom } = await analyzeStock(row.ticker, { stockRow: row, withNarrative: false, forceSave: true, nightly: true });
       // Nightly record for the accuracy page (/score), whether or not the app was opened today.
       if (auto && facts.quote && facts.quote.time) {
         await db.upsert('sa_price_snapshots', [{ ticker: row.ticker, day: tradingDay(facts.quote.time), price: auto.analyzedPrice, verdict: auto.verdict }]).catch((e) => console.log('[snapshots]', e.message));
+      }
+      // A reversal pattern just completed — or one we already announced turned out to be a false breakout.
+      const p = auto && auto.reversal && auto.reversal.pattern;
+      const was = prev && prev.reversal && prev.reversal.pattern;
+      const same = Boolean(p && was && was.id === p.id);
+      const done = p && p.state === 'confirmed' && p.age <= 3 && !(same && was.state === 'confirmed');
+      const broke = p && p.state === 'failed' && same && was.state === 'confirmed';
+      if (done || broke) {
+        const subject = done ? `${row.ticker}: ${p.name} ยืนยันแล้ว` : `${row.ticker}: ${p.name} ทะลุหลอก`;
+        const text = done
+          ? `ปิดเหนือเส้นคอ $${p.neck} · วอลุ่ม ${p.volume} เท่าของปกติ${p.volume < 1.3 ? ' (ยังไม่หนุน)' : ''} · ถือว่าผิดถ้าปิดต่ำกว่า $${p.stop}`
+          : `ราคาหลุดกลับลงมาใต้เส้นคอ $${p.neck} สัญญาณกลับตัวใช้ไม่ได้แล้ว`;
+        const sent = await notify(['app', 'push'], subject, text, `/stock/${row.ticker}#chart`);
+        await db.insert('sa_alert_events', [{ ticker: row.ticker, kind: 'pattern', price: auto.analyzedPrice, message: `${subject} · ${text}`, channels: sent }]);
       }
       if (verdictChanged) {
         const subject = `${row.ticker}: คำตัดสินเปลี่ยนเป็น “${auto.verdictLabel}”`;

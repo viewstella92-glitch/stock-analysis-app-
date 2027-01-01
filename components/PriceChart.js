@@ -15,8 +15,13 @@ const RH = 44; // RSI
 const UP = '#12b76a';
 const DOWN = '#e5484d';
 
-export default function PriceChart({ history, zone, levels, source }) {
-  const [range, setRange] = useState('3M');
+export default function PriceChart({ history, zone, levels, source, pattern }) {
+  // Open on a range that shows the whole pattern.
+  const [range, setRange] = useState(() => {
+    if (!pattern || pattern.state === 'done' || !history) return '3M';
+    const back = history.length - history.findIndex((b) => b.date >= pattern.points[0].date);
+    return back > 62 ? '1Y' : '3M';
+  });
   const [candles, setCandles] = useState(true);
   const [mas, setMas] = useState(true);
   const ind = useMemo(() => {
@@ -51,6 +56,14 @@ export default function PriceChart({ history, zone, levels, source }) {
         ...(levels.resistances || []).slice(0, 2).map((l) => ({ v: l.level, kind: 'res', strong: l.score >= 3 })),
       ].filter((l) => l.v >= lo - span0 * 0.25 && l.v <= hi + span0 * 0.25)
     : [];
+  // The reversal pattern, if its lows are inside the visible range.
+  const idx = new Map(pts.map((p, i) => [p.date, i]));
+  const pat = pattern && pattern.state !== 'done' && pattern.points.every((p) => idx.has(p.date)) ? pattern : null;
+  const showTarget = pat && pat.state === 'confirmed' && pat.target <= hi + span0 * 0.35;
+  if (pat) {
+    lo = Math.min(lo, ...pat.points.map((p) => p.price));
+    hi = Math.max(hi, pat.neck, showTarget ? pat.target : 0);
+  }
   for (const l of lines) {
     lo = Math.min(lo, l.v);
     hi = Math.max(hi, l.v);
@@ -117,6 +130,25 @@ export default function PriceChart({ history, zone, levels, source }) {
             {l.kind === 'sup' ? 'รับ' : 'ต้าน'} {l.v}
           </text>
         ))}
+        {pat && (
+          <g>
+            <line x1={x(idx.get(pat.points[0].date))} x2={W} y1={y(pat.neck)} y2={y(pat.neck)} stroke="#4b2fd6" strokeWidth="2" />
+            <text x={x(idx.get(pat.points[0].date))} y={y(pat.neck) - 4} fontSize="9" fontWeight="700" fill="#4b2fd6" stroke="#fff" strokeWidth="2.5" paintOrder="stroke">เส้นคอ {pat.neck}</text>
+            {pat.points.map((p, k) => (
+              <g key={p.date}>
+                <circle cx={x(idx.get(p.date))} cy={y(p.price)} r="5" fill="none" stroke="#4b2fd6" strokeWidth="2" />
+                <text x={x(idx.get(p.date))} y={Math.min(H - 2, y(p.price) + 15)} textAnchor="middle" fontSize="9" fontWeight="700" fill="#4b2fd6" stroke="#fff" strokeWidth="2.5" paintOrder="stroke">{pat.type === 'ihs' ? ['ไหล่', 'หัว', 'ไหล่'][k] : `ก้น ${k + 1}`}</text>
+              </g>
+            ))}
+            {pat.breakout && idx.has(pat.breakout) && <text x={x(idx.get(pat.breakout))} y={y(pat.neck) - 12} textAnchor="middle" fontSize="12" fill={pat.state === 'failed' ? '#b42318' : '#05603a'} stroke="#fff" strokeWidth="2.5" paintOrder="stroke">{pat.state === 'failed' ? '✕' : '▲'}</text>}
+            {showTarget && (
+              <>
+                <line x1={x(idx.get(pat.points[0].date))} x2={W} y1={y(pat.target)} y2={y(pat.target)} stroke="#4b2fd6" strokeWidth="1" strokeDasharray="2 3" />
+                <text x={x(idx.get(pat.points[0].date))} y={y(pat.target) + 10} fontSize="9" fontWeight="700" fill="#4b2fd6" stroke="#fff" strokeWidth="2.5" paintOrder="stroke">เป้าตามรูปแบบ {pat.target}</text>
+              </>
+            )}
+          </g>
+        )}
         {showZone && (
           <text x="5" y={Math.min(H - 3, y(zone.low) + 10)} fill="#1a1433" stroke="#fff" strokeWidth="2.5" paintOrder="stroke" fontSize="9" fontWeight="700">โซนซื้อ ${zone.low}–{zone.high}</text>
         )}

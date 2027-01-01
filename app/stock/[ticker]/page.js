@@ -2,6 +2,7 @@ import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import PriceChart from '@/components/PriceChart';
 import ChartAnalysis from '@/components/ChartAnalysis';
+import ReversalCard from '@/components/ReversalCard';
 import StockTabs from '@/components/StockTabs';
 import { CompanyCard, PlainCard, BeforeBuying, Terms } from '@/components/Understand';
 import { getCompany, companyIsOld } from '@/lib/company';
@@ -279,9 +280,10 @@ export default async function StockPage({ params, searchParams }) {
           </>) },
           { k: 'chart', label: 'กราฟ', node: (<>
       <section className="card" style={{ margin: '16px 16px 0', padding: '14px 14px 12px' }}>
-        <PriceChart history={facts.history} source={facts.historySource} zone={a && a.zones ? a.zones.accumulate : null} levels={isAuto && a.levels ? a.levels : null} />
+        <PriceChart history={facts.history} source={facts.historySource} zone={a && a.zones ? a.zones.accumulate : null} levels={isAuto && a.levels ? a.levels : null} pattern={facts.chart && facts.chart.reversal ? facts.chart.reversal.pattern : null} />
       </section>
 
+      {facts.chart && facts.chart.reversal && <ReversalCard rev={facts.chart.reversal} />}
       {facts.chart && <ChartAnalysis chart={facts.chart} />}
 
       {isAuto && (
