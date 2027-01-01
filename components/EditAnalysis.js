@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 const VERDICTS = [
-  { k: 'opportunity', label: 'โอกาสจริง' },
+  { k: 'opportunity', label: 'ผ่านเงื่อนไข น่าศึกษาต่อ' },
   { k: 'neutral', label: 'รอดูก่อน' },
   { k: 'trap', label: 'กับดัก' },
 ];

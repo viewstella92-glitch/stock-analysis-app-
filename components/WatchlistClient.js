@@ -93,7 +93,7 @@ export default function WatchlistClient({ items, canAdd }) {
   const filters = [
     { k: 'all', label: 'ทั้งหมด' },
     { k: 'in', label: 'ที่แนวรับ' },
-    { k: 'opportunity', label: 'โอกาส' },
+    { k: 'opportunity', label: 'ผ่านเงื่อนไข' },
     { k: 'watch', label: 'รอดู' },
     { k: 'care', label: 'ระวัง' },
   ].map((f) => ({ ...f, n: items.filter(TESTS[f.k]).length }));
