@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db, dbConfigured } from '@/lib/db';
 import { getEarningsInfo } from '@/lib/earnings';
 import { notify } from '@/lib/notify';
+import { getNote } from '@/lib/notes';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -60,7 +61,7 @@ export async function GET(req) {
       const g = info.guess && info.guess.report_date === last.date ? info.guess : null;
       const subject = `${last.beat ? '✅' : '❌'} ${s.ticker} งบ${last.beat ? 'ชนะคาด' : 'พลาดคาด'}${last.surprisePct !== null ? ` ${pct(last.surprisePct)}` : ''}`;
       const verdict = g ? (g.guess === g.result ? ' · คุณทายถูก! 🎉' : ' · รอบนี้ทายพลาด 😅') : '';
-      const text = `EPS $${last.epsActual} vs คาด $${last.epsEstimate}${last.move !== null ? ` · ราคา ${pct(last.move)}` : ''}${verdict}`;
+      const text = `EPS $${last.epsActual} vs คาด $${last.epsEstimate}${last.move !== null ? ` · ราคา ${pct(last.move)}` : ''}${verdict}${(await getNote(s.ticker)) ? ' · กลับมาทบทวนเหตุผลที่จดไว้' : ''}`;
       const sent = await notify(['app', 'push'], subject, text, url);
       await db.insert('sa_alert_events', [{ ticker: s.ticker, kind: 'earnings_result', message: `${subject} · ${text}`, channels: sent }]);
       if (g) await db.update('sa_earnings_guesses', `ticker=eq.${encodeURIComponent(s.ticker)}&report_date=eq.${g.report_date}`, { notified: true });

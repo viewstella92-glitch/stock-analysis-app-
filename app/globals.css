@@ -191,7 +191,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 
 /* ---------- Stock tabs ---------- */
-.stock-tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 18px 0 0; padding: 10px 16px; background: var(--bg); }
+.stock-tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 18px 0 0; padding: 10px 16px; background: var(--bg); }
 .stock-tabs button { height: 44px; border: 2px solid transparent; border-radius: 14px; background: transparent; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
 .stock-tabs button.on { background: var(--lime); border-color: var(--ink); color: var(--ink); }
 .stock-tabs button:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }

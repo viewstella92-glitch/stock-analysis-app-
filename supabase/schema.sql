@@ -76,3 +76,16 @@ create table if not exists public.sa_company (
   checked_at timestamptz not null default now()
 );
 alter table public.sa_company enable row level security;
+
+-- Why she wants a stock and what would prove it wrong (no amounts). basis = the quarter it was written on.
+create table if not exists public.sa_notes (
+  ticker text primary key,
+  why text not null,
+  wrong_if text,
+  price numeric,
+  basis text,
+  status text not null default 'open' check (status in ('open','still','broken')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.sa_notes enable row level security;

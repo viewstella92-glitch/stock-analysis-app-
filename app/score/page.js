@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import ReplayCard from '@/components/ReplayCard';
+import ValueProof from '@/components/ValueProof';
 import { db, dbConfigured } from '@/lib/db';
 import { getDailyBars } from '@/lib/ohlc';
 import { episodes, measure, summarize, HORIZON, MIN_SAMPLE, NAMES } from '@/lib/score';
@@ -92,6 +93,7 @@ export default async function ScorePage() {
         </section>
       )}
 
+      <ValueProof />
       <ReplayCard />
 
       {shown.length > 0 && (

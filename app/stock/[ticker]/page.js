@@ -3,6 +3,12 @@ import BottomNav from '@/components/BottomNav';
 import PriceChart from '@/components/PriceChart';
 import ChartAnalysis from '@/components/ChartAnalysis';
 import ReversalCard from '@/components/ReversalCard';
+import ValueProof from '@/components/ValueProof';
+import NoteCard from '@/components/NoteCard';
+import { DecisionCard, HealthCard, ImpliedCard } from '@/components/Decision';
+import { businessHealth, impliedGrowth } from '@/lib/business';
+import { decide } from '@/lib/decision';
+import { getNote, needsReview } from '@/lib/notes';
 import StockTabs from '@/components/StockTabs';
 import { CompanyCard, PlainCard, BeforeBuying, Terms } from '@/components/Understand';
 import { getCompany, companyIsOld } from '@/lib/company';
@@ -164,7 +170,7 @@ function RecoveryTimeline({ recovery, earningsDate }) {
 
 export default async function StockPage({ params, searchParams }) {
   const ticker = params.ticker.toUpperCase();
-  const [stock, facts, earningsInfo, company] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker), getEarningsInfo(ticker).catch(() => null), getCompany(ticker)]);
+  const [stock, facts, earningsInfo, company, note] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker), getEarningsInfo(ticker).catch(() => null), getCompany(ticker), getNote(ticker)]);
   // Automatic analysis is recomputed from the live data on every visit (and saved for the watchlist/alerts).
   const auto = stock ? (await analyzeStock(ticker, { stockRow: stock, facts }).catch(() => ({ auto: computeAuto(facts) }))).auto : computeAuto(facts);
   if (earningsInfo && earningsInfo.next && facts.earnings && facts.earnings.unconfirmed) earningsInfo.next.unconfirmed = true;
@@ -185,6 +191,15 @@ export default async function StockPage({ params, searchParams }) {
     staleReasons.push(`ราคาเปลี่ยนจากตอนวิเคราะห์ (${money(a.analyzedPrice)}) เกิน 15%`);
   }
   if (!isAuto && a && s && s.filed && a.analyzedAt && s.filed > a.analyzedAt) staleReasons.push(`มีงบใหม่ยื่นเมื่อ ${thDate(s.filed)} หลังวันที่วิเคราะห์`);
+
+  const health = businessHealth(s && s.annual, facts.profile && facts.profile.industry);
+  const implied = impliedGrowth({
+    pe: facts.pe && facts.pe.val,
+    ps: facts.metrics && (facts.metrics.salesPerShare > 0 && price ? price / facts.metrics.salesPerShare : facts.metrics.psTTM),
+    annual: s && s.annual,
+    peakEarnings: auto && auto.method === 'pe-range',
+  });
+  const decision = decide({ facts, auto, health, implied, company });
 
   const quoteOld = q && q.time && Date.now() - new Date(q.time).getTime() > 4 * 86400000;
   const plan = a && a.plan;
@@ -272,10 +287,15 @@ export default async function StockPage({ params, searchParams }) {
 
       <StockTabs
         tabs={[
-          { k: 'know', label: 'รู้จักหุ้น', node: (<>
-      <CompanyCard ticker={ticker} company={company} old={companyIsOld(company)} />
-      <PlainCard items={plainNumbers(facts)} annual={s && s.annual} />
+          { k: 'sum', label: 'สรุป', node: (<>
+      <DecisionCard data={decision} />
+      {stock && !stock.fallback && <NoteCard ticker={ticker} initial={note} due={needsReview(note, auto)} price={price} next={auto && auto.basis && auto.basis.nextEarnings ? thDate(auto.basis.nextEarnings, { year: false }) : null} />}
       <BeforeBuying data={beforeBuying(facts, auto)} />
+          </>) },
+          { k: 'know', label: 'ธุรกิจ', node: (<>
+      <CompanyCard ticker={ticker} company={company} old={companyIsOld(company)} />
+      <HealthCard health={health} />
+      <PlainCard items={plainNumbers(facts)} annual={s && s.annual} />
       <Terms />
           </>) },
           { k: 'chart', label: 'กราฟ', node: (<>
@@ -374,6 +394,8 @@ export default async function StockPage({ params, searchParams }) {
 
           </>) },
           { k: 'value', label: 'มูลค่า', node: (<>
+      <ImpliedCard data={implied} />
+      <ValueProof brief />
       {isAuto && a.checks && (
         <section id="checks" className="card section">
           <div className="section-head">
@@ -474,7 +496,7 @@ export default async function StockPage({ params, searchParams }) {
 
       {!a && <p className="muted" style={{ margin: 20, fontSize: 14 }}>ข้อมูลยังไม่พอสำหรับประเมินมูลค่า</p>}
           </>) },
-          { k: 'money', label: 'งบ & ข่าว', node: (<>
+          { k: 'money', label: 'งบ/ข่าว', node: (<>
       {earningsInfo && (earningsInfo.next || earningsInfo.past.length > 0) && <EarningsCard ticker={ticker} info={earningsInfo} />}
 
       <section id="numbers" style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
