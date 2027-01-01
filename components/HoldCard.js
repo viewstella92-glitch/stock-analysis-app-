@@ -4,13 +4,12 @@ import { useLong } from './LongChart';
 import { thDate } from '@/lib/format';
 import { PAST } from '@/lib/hold';
 
-const BG = { good: 'var(--up-bg)', warn: 'var(--yellow)', bad: '#ffb3a7', none: '#edeaf5' };
 const MARK = { ok: ['✓', 'var(--lime)', 'ไม่เจอ'], warn: ['!', 'var(--yellow)', 'เริ่มเห็น'], bad: ['!', '#ffb3a7', 'เจอแล้ว'], none: ['?', '#fff', 'ไม่รู้'] };
 const h = { margin: 0, fontSize: 16, fontWeight: 800 };
 const pc = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(0)}%`;
 
 // Buy a good business, hold for years. What to watch is the business, so there is no stop price here.
-export default function HoldCard({ ticker, answer, signs, zone, price }) {
+export default function HoldCard({ ticker, signs, zone, price }) {
   const [d, err] = useLong(ticker);
   const [share, setShare] = useState(10);
   const j = d && d.journey;
@@ -18,8 +17,6 @@ export default function HoldCard({ ticker, answer, signs, zone, price }) {
   return (
     <section id="hold" className="card section" style={{ gap: 16 }}>
       <div className="section-head"><h2 className="h3">แผนถือยาว</h2>{signs.period && <span className="tag tag-fact">งบถึง {thDate(signs.period)}</span>}</div>
-      <div className="sticker" style={{ textAlign: 'left', fontSize: 17, background: BG[answer.k] }}>{answer.label}<div style={{ fontSize: 13, fontWeight: 500, marginTop: 3 }}>{answer.text}</div></div>
-
       <div>
         <h3 style={h}>เหตุผลที่ควรคิดขาย</h3>
         <p className="muted" style={{ margin: '2px 0 4px', fontSize: 13, lineHeight: 1.5 }}>ดูจากธุรกิจ ไม่ใช่ราคาที่ลง เช็คใหม่ทุกครั้งที่งบออก</p>

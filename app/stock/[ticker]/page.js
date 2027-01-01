@@ -3,12 +3,12 @@ import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import LongChart from '@/components/LongChart';
 import HoldCard from '@/components/HoldCard';
-import { businessSigns, holdAnswer } from '@/lib/hold';
+import { businessSigns, HOLD_TONE } from '@/lib/hold';
 import ChartAnalysis from '@/components/ChartAnalysis';
 import ReversalCard from '@/components/ReversalCard';
 import ValueProof from '@/components/ValueProof';
 import { DecisionCard, HealthCard, ImpliedCard } from '@/components/Decision';
-import { businessHealth, impliedGrowth } from '@/lib/business';
+import { businessHealth } from '@/lib/business';
 import { decide } from '@/lib/decision';
 import StockTabs from '@/components/StockTabs';
 import { CompanyCard, PlainCard, BeforeBuying, Terms } from '@/components/Understand';
@@ -18,7 +18,7 @@ import { getStock } from '@/lib/stocks';
 import { getStockFacts } from '@/lib/facts';
 import { getMetrics } from '@/lib/finnhub';
 import { analyzeStock } from '@/lib/analyze';
-import { computeAuto } from '@/lib/auto';
+import { computeAuto, impliedFor } from '@/lib/auto';
 import { aiConfigured } from '@/lib/ai';
 import NarrativeLoader from '@/components/NarrativeLoader';
 import EarningsCard from '@/components/EarningsCard';
@@ -194,16 +194,12 @@ export default async function StockPage({ params, searchParams }) {
   if (!isAuto && a && s && s.filed && a.analyzedAt && s.filed > a.analyzedAt) staleReasons.push(`มีงบใหม่ยื่นเมื่อ ${thDate(s.filed)} หลังวันที่วิเคราะห์`);
 
   const health = businessHealth(s && s.annual, facts.profile && facts.profile.industry);
-  const implied = impliedGrowth({
-    pe: facts.pe && facts.pe.val,
-    ps: facts.metrics && (facts.metrics.salesPerShare > 0 && price ? price / facts.metrics.salesPerShare : facts.metrics.psTTM),
-    annual: s && s.annual,
-    peakEarnings: auto && auto.method === 'pe-range',
-    recent: s && s.netIncome ? s.netIncome.yoy : null,
-  });
+  const implied = impliedFor(facts, auto);
   const signs = businessSigns(s, health, facts.profile && facts.profile.industry);
   const decision = decide({ facts, auto, health, implied, company });
 
+  const hold = isAuto ? a.hold : null;
+  const topKey = hold ? HOLD_TONE[hold.k] : a && a.verdict;
   const quoteOld = q && q.time && Date.now() - new Date(q.time).getTime() > 4 * 86400000;
   const plan = a && a.plan;
   const rr = plan && plan.entry > plan.stop ? (plan.target - plan.entry) / (plan.entry - plan.stop) : null;
@@ -251,26 +247,23 @@ export default async function StockPage({ params, searchParams }) {
       )}
 
       {a && (
-        <section id="verdict" className="section" style={{ marginTop: 16, padding: 16, borderRadius: 22, background: tone(a.verdict).soft, border: '2px solid var(--ink)', boxShadow: 'var(--shadow)', gap: 10 }}>
+        <section id="verdict" className="section" style={{ marginTop: 16, padding: 16, borderRadius: 22, background: tone(topKey).soft, border: '2px solid var(--ink)', boxShadow: 'var(--shadow)', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 22, background: tone(a.verdict).bg, border: '2px solid var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 22, fontWeight: 800 }}>
-              {{ go: '✓', wait: '⏳', care: '!', calm: '–' }[toneKey(a.verdict)]}
+            <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 22, background: tone(topKey).bg, border: '2px solid var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 22, fontWeight: 800 }}>
+              {{ go: '✓', wait: '⏳', care: '!', calm: '–' }[toneKey(topKey)]}
             </span>
             <div>
-              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>{a.verdictLabel}</h2>
-              {a.verdictSub && <span style={{ fontSize: 14, lineHeight: 1.5 }}>{a.verdictSub}</span>}
+              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>{hold ? hold.label : a.verdictLabel}</h2>
+              {(hold ? hold.text : a.verdictSub) && <span style={{ fontSize: 14, lineHeight: 1.5 }}>{hold ? hold.text : a.verdictSub}</span>}
             </div>
           </div>
-          {status && (
-            <span className="num" style={{ fontSize: 13, fontWeight: 600 }}>
-              {status === 'in' ? `อยู่ที่แนวรับ $${a.zones.accumulate.low}–${a.zones.accumulate.high}` : status === 'below' ? `หลุดแนวรับ $${a.zones.accumulate.low} แล้ว` : `แนวรับใกล้สุด $${a.zones.accumulate.low}–${a.zones.accumulate.high}`}
-              {isAuto && a.levels && a.levels.trend === 'down' ? ' · กราฟยังขาลง' : ''}
-            </span>
+          {!hold && status && (
+            <span className="num" style={{ fontSize: 13, fontWeight: 600 }}>{status === 'in' ? 'อยู่ที่แนวรับ' : status === 'below' ? 'หลุดแนวรับ' : 'แนวรับใกล้สุด'} ${a.zones.accumulate.low}–{a.zones.accumulate.high}</span>
           )}
-          {isAuto && a.pending && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>⏳ ข้อมูลล่าสุดชี้ไปทาง “{a.pending.label}” จะเปลี่ยนเมื่อผลออกซ้ำครบ 2 วันทำการ</p>}
           <details open={!isAuto}>
-            <summary style={{ fontSize: 14, fontWeight: 700, cursor: 'pointer', padding: '6px 0' }}>ทำไมถึงตัดสินแบบนี้</summary>
+            <summary style={{ fontSize: 14, fontWeight: 700, cursor: 'pointer', padding: '6px 0' }}>{hold ? 'ดูราคา จังหวะ และที่มา' : 'ทำไมถึงตัดสินแบบนี้'}</summary>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
+              {hold && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}><strong>จังหวะราคา:</strong> {a.verdictLabel} · {a.verdictSub}{status ? ` · แนวรับใกล้สุด $${a.zones.accumulate.low}–${a.zones.accumulate.high}` : ''} ถ้าถือหลายปี ให้น้ำหนักเรื่องนี้น้อยสุด</p>}
               {a.summary && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{a.summary}</p>}
               {narrative && narrative.summary && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}><strong>AI สรุป:</strong> {narrative.summary}</p>}
               {isAuto && (!narrative || !narrative.v || narrative.v < 2) && stock && aiConfigured() && <NarrativeLoader ticker={ticker} />}
@@ -291,7 +284,7 @@ export default async function StockPage({ params, searchParams }) {
       <StockTabs
         tabs={[
           { k: 'sum', label: 'สรุป', node: (<>
-      <HoldCard ticker={ticker} answer={holdAnswer(health, signs, decision.rows.find((r) => r.key === 'price').status)} signs={signs} zone={facts.levels && facts.levels.zone} price={price} />
+      <HoldCard ticker={ticker} signs={signs} zone={facts.levels && facts.levels.zone} price={price} />
       <DecisionCard data={decision} />
       <BeforeBuying data={beforeBuying(facts, auto)} />
           </>) },

@@ -34,9 +34,9 @@ export function TodayList({ today }) {
         <section className="card" aria-label="วันนี้ควรดู" style={{ margin: '12px 16px 0', overflow: 'hidden' }}>
           {today.map((i, k) => (
             <Link key={i.ticker} href={`/stock/${i.ticker}`} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', textDecoration: 'none', borderTop: k ? '1px dashed var(--dash)' : 'none' }}>
-              <span aria-hidden="true" style={{ width: 12, height: 40, flex: 'none', borderRadius: 6, border: '2px solid var(--ink)', background: tone(i.verdict).bg }} />
+              <span aria-hidden="true" style={{ width: 12, height: 40, flex: 'none', borderRadius: 6, border: '2px solid var(--ink)', background: tone(i.look).bg }} />
               <span style={{ flex: 1, minWidth: 0 }}>
-                <strong style={{ fontSize: 17 }}>{i.ticker}</strong> <span className="muted" style={{ fontSize: 13 }}>{i.verdictLabel}</span>
+                <strong style={{ fontSize: 17 }}>{i.ticker}</strong> <span className="muted" style={{ fontSize: 13 }}>{i.label}</span>
                 <span style={{ display: 'block', fontSize: 14, lineHeight: 1.45 }}>{i.focus.why}</span>
               </span>
               <span aria-hidden="true" style={{ fontSize: 20 }}>›</span>

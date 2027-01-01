@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getHomeItems, recentVerdictChanges } from '@/lib/home';
+import { getHomeItems, recentBusinessChanges } from '@/lib/home';
 import { getStories } from '@/lib/news';
 import { db, dbConfigured } from '@/lib/db';
 
@@ -10,7 +10,7 @@ const DAY = 86400000;
 
 // Weekly recap ("Wrapped" style): price moves vs our own daily snapshots, zone progress, verdicts, earnings, news mood.
 export async function GET() {
-  const [{ items }, weekChanges] = await Promise.all([getHomeItems(), recentVerdictChanges(7)]);
+  const [{ items }, weekChanges] = await Promise.all([getHomeItems(), recentBusinessChanges(7)]);
   const since = new Date(Date.now() - 10 * DAY).toISOString().slice(0, 10);
   const snaps = dbConfigured()
     ? await db.select('sa_price_snapshots', `select=ticker,day,price,verdict&day=gte.${since}&order=day.asc`).catch(() => [])

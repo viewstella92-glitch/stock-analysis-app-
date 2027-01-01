@@ -94,10 +94,10 @@ function buildSlides(d) {
       id: 'verdicts',
       className: 'mood-neutral',
       node: (
-        <Slide kicker="🔄 คำตัดสินที่เปลี่ยนไป" bull="neutral" badge="🧐">
+        <Slide kicker="🔄 ธุรกิจที่เปลี่ยนไป" bull="neutral" badge="🧐">
           {d.verdictChanges.slice(0, 4).map((v) => (
             <div key={v.ticker} className="card-flat" style={{ padding: '8px 12px', margin: '6px 0', fontSize: 15 }}>
-              <strong>{v.ticker}</strong> {v.from || '—'} → <strong>{v.to || '—'}</strong>
+              <strong>{v.ticker}</strong> {v.text}
             </div>
           ))}
         </Slide>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { quoteDay } from '@/lib/format';
-import { tone, toneKey } from '@/lib/tone';
+import { tone } from '@/lib/tone';
 
 function fmtPrice(v) {
   return v === null || v === undefined ? '—' : '$' + v.toFixed(2);
@@ -22,7 +22,7 @@ function gaugeFill(s) {
 
 function ZoneLine({ s }) {
   const small = { fontSize: 12, fontWeight: 600 };
-  if (s.broken || s.freefall) return <span style={{ ...small, color: 'var(--down-text)' }}>หลุดแนวรับ รอตั้งหลักก่อน</span>;
+  if (s.broken || s.freefall) return <span style={{ ...small, color: 'var(--down-text)' }}>ราคาต่ำกว่าแนวรับเดิม</span>;
   const fill = gaugeFill(s);
   if (!s.zone || fill === null) return <span className="muted" style={small}>ยังไม่มีโซนซื้อ</span>;
   const label = s.status === 'in' ? (s.trend === 'down' ? 'ที่แนวรับ แต่ขาลง' : 'ที่แนวรับ') : s.zoneDist >= 100 ? `ห่าง ${Math.round(s.zoneDist).toLocaleString('en-US')}%` : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
@@ -89,13 +89,14 @@ export default function WatchlistClient({ items, canAdd }) {
     return () => clearTimeout(t);
   }, [q, canAdd]);
 
-  const TESTS = { all: () => true, in: (i) => i.status === 'in', opportunity: (i) => i.verdict === 'opportunity', watch: (i) => i.verdict === 'watch', care: (i) => toneKey(i.verdict) === 'care' };
+  const k = (i) => (i.hold ? i.hold.k : 'none');
+  const TESTS = { all: () => true, good: (i) => k(i) === 'good', warn: (i) => k(i) === 'warn', bad: (i) => k(i) === 'bad', none: (i) => k(i) === 'none' };
   const filters = [
     { k: 'all', label: 'ทั้งหมด' },
-    { k: 'in', label: 'ที่แนวรับ' },
-    { k: 'opportunity', label: 'ผ่านเงื่อนไข' },
-    { k: 'watch', label: 'รอดู' },
-    { k: 'care', label: 'ระวัง' },
+    { k: 'good', label: 'ธุรกิจดี' },
+    { k: 'warn', label: 'มีข้อกังวล' },
+    { k: 'bad', label: 'ไม่เข้าเกณฑ์' },
+    { k: 'none', label: 'งบไม่พอ' },
   ].map((f) => ({ ...f, n: items.filter(TESTS[f.k]).length }));
   const shown = items.filter((i) => {
     if (q && !i.ticker.includes(q.toUpperCase()) && !(i.name || '').toUpperCase().includes(q.toUpperCase())) return false;
@@ -204,7 +205,7 @@ export default function WatchlistClient({ items, canAdd }) {
               <span className="num" style={{ fontSize: 17, fontWeight: 700 }}>{fmtPrice(s.price)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontSize: 12, fontWeight: 700, padding: '3px 10px', background: tone(s.verdict).bg }}>{s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}</span>
+              <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontSize: 12, fontWeight: 700, padding: '3px 10px', background: tone(s.look).bg }}>{s.label || 'ยังไม่มีบทวิเคราะห์'}</span>
               <span className="num" style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct, s.quoteTime)}</span>
             </div>
             <ZoneLine s={s} />

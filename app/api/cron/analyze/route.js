@@ -57,7 +57,7 @@ export async function GET(req) {
       // The reason to own it changed: the one alert a long-term holder needs on the phone.
       const now = auto && auto.business, old = prev && prev.business;
       const RANK = { good: 0, warn: 1, bad: 2 };
-      if (now && old && now.status in RANK && old.status in RANK && now.status !== old.status) {
+      if (now && old && prev.v === auto.v /* a new formula is not news */ && now.status in RANK && old.status in RANK && now.status !== old.status) {
         const worse = RANK[now.status] > RANK[old.status];
         const subject = worse ? `${row.ticker}: ธุรกิจเริ่มมีสัญญาณเตือน` : `${row.ticker}: ธุรกิจดูดีขึ้นกว่าเดิม`;
         const text = `${now.bad.length ? now.bad.join(' · ') : worse ? 'มีข้อที่แย่ลงในงบล่าสุด' : 'ไม่มีข้อที่แย่ชัดเจนแล้ว'} · ลองทบทวนเหตุผลที่ถือ`;
@@ -67,10 +67,7 @@ export async function GET(req) {
       if (verdictChanged) {
         const subject = `${row.ticker}: คำตัดสินเปลี่ยนเป็น “${auto.verdictLabel}”`;
         const text = `เดิม “${verdictFrom}” · ${auto.summary}`;
-        // The price checker may have pushed "support broken" earlier today: keep this one in the app only.
-        const since = new Date(Date.now() - 24 * 3600000).toISOString();
-        const told = auto.verdict === 'wait' && (await db.select('sa_alert_events', `select=id&ticker=eq.${encodeURIComponent(row.ticker)}&kind=eq.support&created_at=gte.${since}&limit=1`).catch(() => [])).length > 0;
-        const sent = await notify(told ? ['app'] : ['app', 'push'], subject, text, `/stock/${row.ticker}`);
+        const sent = await notify(['app'], subject, text, `/stock/${row.ticker}`) /* price verdicts: in the app, no push */;
         await db.insert('sa_alert_events', [{ ticker: row.ticker, kind: 'verdict', price: auto.analyzedPrice, message: `${subject} · ${text}`, channels: sent }]);
       }
       if (auto && needsNewNarrative(auto, auto.narrative)) needAi.push(row);
