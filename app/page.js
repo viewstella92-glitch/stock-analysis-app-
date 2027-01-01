@@ -5,6 +5,7 @@ import NewsStories from '@/components/NewsStories';
 import RecapCard from '@/components/RecapCard';
 import { getHomeItems, saveSnapshots, greetingTime } from '@/lib/home';
 import { arrange } from '@/lib/focus';
+import { MomentumStrip } from '@/components/Momentum';
 import EarningsStrip from '@/components/EarningsStrip';
 import { guessScore, openGuesses } from '@/lib/earnings';
 
@@ -23,6 +24,8 @@ export default async function Home() {
       {!process.env.FINNHUB_API_KEY && (
         <p className="warn" style={{ margin: '12px 16px 0' }}>ยังไม่ได้ใส่ FINNHUB_API_KEY ราคาจะยังไม่ขึ้น</p>
       )}
+
+      <MomentumStrip />
 
       <h2 style={{ margin: '24px 16px 0', fontSize: 18, fontWeight: 800 }}>หุ้นที่ติดตาม</h2>
       <WatchlistClient items={list} canAdd={!stocks.some((s) => s.fallback)} />

@@ -1,3 +1,4 @@
+import { MomentumCard } from '@/components/Momentum';
 import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import PriceChart from '@/components/PriceChart';
@@ -288,6 +289,7 @@ export default async function StockPage({ params, searchParams }) {
         tabs={[
           { k: 'sum', label: 'สรุป', node: (<>
       <DecisionCard data={decision} />
+      <MomentumCard ticker={ticker} />
       <BeforeBuying data={beforeBuying(facts, auto)} />
           </>) },
           { k: 'know', label: 'ธุรกิจ', node: (<>

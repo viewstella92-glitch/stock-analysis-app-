@@ -1,3 +1,4 @@
+import { getMomentum } from '@/lib/momentum';
 import { NextResponse } from 'next/server';
 import { db, dbConfigured } from '@/lib/db';
 import { analyzeStock } from '@/lib/analyze';
@@ -85,6 +86,8 @@ export async function GET(req) {
     const next = have && stocks.find((s) => companyIsOld(have.find((h) => h.ticker === s.ticker)));
     if (next) await refreshCompany(next.ticker);
   }
+
+  if (left() > 40000) await getMomentum().catch(() => null); // so the ranking opens instantly in the morning
 
   return NextResponse.json({
     ok: true,
