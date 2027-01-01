@@ -49,7 +49,7 @@ function Path({ path }) {
   const vals = [...path.line.map((p) => p.v), ...dots.map((d) => d.v)];
   const lo = Math.log(Math.min(...vals)), hi = Math.log(Math.max(...vals));
   const X = (d) => Math.max(4, ((t(d) - t0) / (t1 - t0)) * (W - R - 4) + 4);
-  const Y = (v) => 8 + (1 - (Math.log(v) - lo) / (hi - lo || 1)) * (H - B - 14);
+  const Y = (v) => 16 + (1 - (Math.log(v) - lo) / (hi - lo || 1)) * (H - B - 22);
   const ticks = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100].filter((v) => Math.log(v) >= lo - 0.01 && Math.log(v) <= hi + 0.01);
   const biz = path.key === 'eps' ? 'กำไรต่อหุ้น' : 'ยอดขายต่อหุ้น';
   const move = (e) => { const b = e.currentTarget.getBoundingClientRect(); const d = t0 + ((e.clientX - b.left) / b.width) * (t1 - t0); setAt(path.line.reduce((m, p) => (Math.abs(t(p.date) - d) < Math.abs(t(m.date) - d) ? p : m))); };
