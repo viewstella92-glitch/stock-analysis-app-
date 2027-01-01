@@ -43,7 +43,7 @@ export function CompanyCard({ ticker, company, old }) {
           <Points icon="🎚️" title="อะไรทำให้รายได้ขึ้นลง" items={d.drivers} bg="var(--violet-soft)" />
           <Points icon="⚠️" title="เสี่ยงตรงไหน" items={d.risks} bg="var(--down-bg)" />
           <p className="source" style={{ margin: 0 }}>
-            สรุปจาก <a href={d.filing.url} target="_blank" rel="noreferrer">{d.filing.form} ที่บริษัทยื่นต่อ SEC เมื่อ {thDate(d.filing.filed)} ↗</a> · ทุกข้อต้องมีข้อความในเอกสารรองรับ{d.dropped ? ` (ตัดออก ${d.dropped} ข้อที่ไม่มี)` : ''} · เป็นมุมที่บริษัทเล่าเอง และ AI อาจแปลความคลาดเคลื่อนได้
+            สรุปจาก <a href={d.filing.url} target="_blank" rel="noreferrer">{d.filing.form} ที่บริษัทยื่นต่อ SEC เมื่อ {thDate(d.filing.filed)} ↗</a> · ทุกข้อต้องมีข้อความในเอกสารรองรับ{d.dropped ? ` (ตัดออก ${d.dropped} ข้อที่ไม่ผ่านการตรวจ)` : ''} · เหตุการณ์หลังวันนั้นดูที่ “งบ & ข่าว” · เป็นมุมที่บริษัทเล่าเอง และ AI อาจแปลความคลาดเคลื่อนได้
           </p>
           {old && <CompanyLoader ticker={ticker} quiet />}
         </>
