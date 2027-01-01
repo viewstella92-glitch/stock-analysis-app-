@@ -77,8 +77,8 @@ export function ImpliedCard({ data }) {
       <div className="section-head"><h2 className="h3">ราคานี้ต้องโตเท่าไรถึงคุ้ม</h2><Badge s={data.status} /></div>
       <div className="grid-2">
         <div style={{ background: 'var(--violet-soft)', borderRadius: 16, padding: 12 }}>
-          <div style={{ fontSize: 13 }}>{profit ? 'กำไร' : 'ยอดขาย'}ต้องโตปีละ</div>
-          <div className="num" style={{ fontSize: 28, fontWeight: 800 }}>{gr(data.g)}</div>
+          <div style={{ fontSize: 13 }}>{profit ? 'กำไร' : 'ยอดขาย'}{data.g < 0 ? 'ลดได้ถึงปีละ' : 'ต้องโตปีละ'}</div>
+          <div className="num" style={{ fontSize: 28, fontWeight: 800 }}>{gr(Math.abs(data.g))}</div>
           <div className="muted" style={{ fontSize: 12 }}>ติดต่อกัน 5 ปี</div>
         </div>
         <div style={{ background: 'var(--bg)', borderRadius: 16, padding: 12 }}>
@@ -90,7 +90,7 @@ export function ImpliedCard({ data }) {
       {data.peak && <p className="warn" style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>กำไรตอนนี้สูงกว่าค่าเฉลี่ยหลายปีมาก ถ้ากำไรลดลงกลับไปเท่าเดิม ราคานี้จะไม่ได้ถูกอย่างที่เห็น</p>}
       {!profit && <p className="warn" style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>บริษัทยังไม่มีกำไรให้คำนวณ จึงสมมติว่าอีก 5 ปีจะเหลือกำไร {Math.round(data.margin * 100)}% ของยอดขาย ซึ่งอาจไม่เกิดขึ้น</p>}
       <div className="num" style={{ fontSize: 13, lineHeight: 1.7 }}>
-        {profit ? data.cases.map((c) => <div key={c.exit}>ถ้าอีก 5 ปีตลาดให้ P/E {c.exit} เท่า ต้องโตปีละ <strong>{gr(c.g)}</strong></div>) : data.cases.map((c) => <div key={c.margin}>ถ้าเหลือกำไร {Math.round(c.margin * 100)}% ของยอดขาย ต้องโตปีละ <strong>{gr(c.g)}</strong></div>)}
+        {profit ? data.cases.map((c) => <div key={c.exit}>ถ้าอีก 5 ปีตลาดให้ P/E {c.exit} เท่า {c.g < 0 ? 'ลดได้ถึงปีละ' : 'ต้องโตปีละ'} <strong>{gr(Math.abs(c.g))}</strong></div>) : data.cases.map((c) => <div key={c.margin}>ถ้าเหลือกำไร {Math.round(c.margin * 100)}% ของยอดขาย ต้องโตปีละ <strong>{gr(c.g)}</strong></div>)}
       </div>
       <p className="source" style={{ margin: 0 }}>คิดย้อนจากราคาวันนี้ โดยตั้งเป้าผลตอบแทนปีละ 10% และ{profit ? '' : ' P/E 20 เท่า'} อีก 5 ปีข้างหน้า · ไม่รวมปันผลและการออกหุ้นเพิ่ม · เป็นการถามว่า “ต้องเชื่ออะไร” ไม่ใช่การทำนาย</p>
     </section>

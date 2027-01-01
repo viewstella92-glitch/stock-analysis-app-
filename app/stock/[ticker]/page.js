@@ -198,6 +198,7 @@ export default async function StockPage({ params, searchParams }) {
     ps: facts.metrics && (facts.metrics.salesPerShare > 0 && price ? price / facts.metrics.salesPerShare : facts.metrics.psTTM),
     annual: s && s.annual,
     peakEarnings: auto && auto.method === 'pe-range',
+    recent: s && s.netIncome ? s.netIncome.yoy : null,
   });
   const decision = decide({ facts, auto, health, implied, company });
 
