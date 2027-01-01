@@ -6,6 +6,8 @@ import RecapCard from '@/components/RecapCard';
 import { getHomeItems, saveSnapshots, greetingTime } from '@/lib/home';
 import { arrange } from '@/lib/focus';
 import PicksCard from '@/components/PicksCard';
+import SpreadCard from '@/components/SpreadCard';
+import Link from 'next/link';
 import { latestPicks } from '@/lib/picks';
 import EarningsStrip from '@/components/EarningsStrip';
 import { guessScore, openGuesses } from '@/lib/earnings';
@@ -29,6 +31,11 @@ export default async function Home() {
       <h2 style={{ margin: '24px 16px 0', fontSize: 18, fontWeight: 800 }}>หุ้นที่ติดตาม</h2>
       <TodayList today={today} />
       <WatchlistClient items={list} canAdd={!stocks.some((s) => s.fallback)} />
+
+      {items.length > 2 && <SpreadCard />}
+      <Link href="/find" className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, margin: '14px 16px 0', padding: 16, textDecoration: 'none' }}>
+        <span><strong style={{ fontSize: 18 }}>หาธุรกิจดีตัวใหม่</strong><span className="muted" style={{ display: 'block', fontSize: 13, lineHeight: 1.5 }}>คัดจากงบบริษัทใหญ่ในสหรัฐทั้งหมด</span></span><span aria-hidden="true" style={{ fontSize: 20 }}>›</span>
+      </Link>
 
       <PicksCard rec={picks} mine={items.map((i) => i.ticker)} />
 

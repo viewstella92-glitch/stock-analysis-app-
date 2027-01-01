@@ -64,6 +64,13 @@ export async function GET(req) {
         const sent = await notify(['app', 'push'], subject, text, `/stock/${row.ticker}#hold`);
         await db.insert('sa_alert_events', [{ ticker: row.ticker, kind: 'business', price: auto.analyzedPrice, message: `${subject} · ${text}`, channels: sent }]);
       }
+      // A new report arrived: say what changed. When the business status moved too, the alert above already did.
+      const rv = auto && auto.review;
+      if (rv && old && old.period && rv.period > old.period && prev.v === auto.v && now.status === old.status) {
+        const subject = `${row.ticker}: งบใหม่ออกแล้ว ดีขึ้น ${rv.up} แย่ลง ${rv.down}`;
+        const sent = await notify(['app', 'push'], subject, rv.verdict, `/stock/${row.ticker}#review`);
+        await db.insert('sa_alert_events', [{ ticker: row.ticker, kind: 'review', price: auto.analyzedPrice, message: `${subject} · ${rv.verdict}`, channels: sent }]);
+      }
       if (verdictChanged) {
         const subject = `${row.ticker}: คำตัดสินเปลี่ยนเป็น “${auto.verdictLabel}”`;
         const text = `เดิม “${verdictFrom}” · ${auto.summary}`;

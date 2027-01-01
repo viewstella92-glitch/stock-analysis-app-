@@ -3,6 +3,12 @@ import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import LongChart from '@/components/LongChart';
 import HoldCard from '@/components/HoldCard';
+import BusinessStory from '@/components/BusinessStory';
+import ReviewCard from '@/components/ReviewCard';
+import FutureCard from '@/components/FutureCard';
+import { buildStory } from '@/lib/story';
+import { reviewQuarter } from '@/lib/review';
+import { future } from '@/lib/future';
 import { businessSigns, HOLD_TONE } from '@/lib/hold';
 import ChartAnalysis from '@/components/ChartAnalysis';
 import ReversalCard from '@/components/ReversalCard';
@@ -196,6 +202,7 @@ export default async function StockPage({ params, searchParams }) {
   const health = businessHealth(s && s.annual, facts.profile && facts.profile.industry);
   const implied = impliedFor(facts, auto);
   const signs = businessSigns(s, health, facts.profile && facts.profile.industry);
+  const review = reviewQuarter(s, signs, facts.earningsHistory);
   const decision = decide({ facts, auto, health, implied, company });
 
   const hold = isAuto ? a.hold : null;
@@ -285,11 +292,17 @@ export default async function StockPage({ params, searchParams }) {
         tabs={[
           { k: 'sum', label: 'สรุป', node: (<>
       <HoldCard ticker={ticker} signs={signs} zone={facts.levels && facts.levels.zone} price={price} />
+      {review && (
+        <a href="#review" className="card num" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, margin: '16px 16px 0', padding: '14px 18px', textDecoration: 'none', fontSize: 14 }}>
+          <span><strong style={{ fontSize: 16 }}>งบล่าสุด: ดีขึ้น {review.up} แย่ลง {review.down}</strong><br />{review.verdict}</span><span aria-hidden="true" style={{ fontSize: 20 }}>›</span>
+        </a>
+      )}
       <DecisionCard data={decision} />
       <BeforeBuying data={beforeBuying(facts, auto)} />
           </>) },
           { k: 'know', label: 'ธุรกิจ', node: (<>
       <CompanyCard ticker={ticker} company={company} old={companyIsOld(company)} />
+      <BusinessStory ticker={ticker} story={buildStory(s && s.annual10)} />
       <HealthCard health={health} />
       <PlainCard items={plainNumbers(facts)} annual={s && s.annual} />
       <Terms />
@@ -384,6 +397,7 @@ export default async function StockPage({ params, searchParams }) {
 
           </>) },
           { k: 'value', label: 'มูลค่า', node: (<>
+      <FutureCard data={future({ pe: facts.pe && facts.pe.val, annual: s && s.annual, peak: implied && implied.peak })} weak={signs.status === 'bad'} />
       <ImpliedCard data={implied} />
       <ValueProof brief />
       {isAuto && a.checks && (
@@ -487,6 +501,7 @@ export default async function StockPage({ params, searchParams }) {
       {!a && <p className="muted" style={{ margin: 20, fontSize: 14 }}>ข้อมูลยังไม่พอสำหรับประเมินมูลค่า</p>}
           </>) },
           { k: 'money', label: 'งบ/ข่าว', node: (<>
+      <ReviewCard data={review} />
       {earningsInfo && (earningsInfo.next || earningsInfo.past.length > 0) && <EarningsCard ticker={ticker} info={earningsInfo} />}
 
       <section id="numbers" style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>

@@ -13,23 +13,15 @@ function fmtPct(v, time) {
   return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '% ' + quoteDay(time);
 }
 
-// How full the "near the buy zone" bar is: 100% inside the zone, empty when 40%+ above it.
-function gaugeFill(s) {
-  if (s.zoneDist === null || s.zoneDist === undefined) return null;
-  if (s.zoneDist === 0) return 1;
-  return Math.max(0.05, 1 - s.zoneDist / 40);
-}
-
-function ZoneLine({ s }) {
-  const small = { fontSize: 12, fontWeight: 600 };
-  if (s.broken || s.freefall) return <span style={{ ...small, color: 'var(--down-text)' }}>ราคาต่ำกว่าแนวรับเดิม</span>;
-  const fill = gaugeFill(s);
-  if (!s.zone || fill === null) return <span className="muted" style={small}>ยังไม่มีโซนซื้อ</span>;
-  const label = s.status === 'in' ? (s.trend === 'down' ? 'ที่แนวรับ แต่ขาลง' : 'ที่แนวรับ') : s.zoneDist >= 100 ? `ห่าง ${Math.round(s.zoneDist).toLocaleString('en-US')}%` : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
+// The business at a glance: five years of sales, how fast they grow now, and what is left as profit.
+function Glance({ g }) {
+  const bars = (g && g.sales) || [];
+  const top = Math.max(...bars.map(([, v]) => v), 1);
+  const t = [g && g.g !== null ? `ยอดขาย ${g.g >= 0 ? '+' : '−'}${Math.abs(g.g).toFixed(0)}%` : null, g && g.margin !== null ? (g.margin < 0 ? 'ยังขาดทุน' : `กำไร ${g.margin.toFixed(0)}% ของยอดขาย`) : null].filter(Boolean);
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <div className="gauge" aria-hidden="true" style={{ flex: 1 }}><i style={{ width: `${fill * 100}%` }} /></div>
-      <span className="num" style={{ ...small, whiteSpace: 'nowrap' }}>{label}</span>
+    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, minHeight: 26 }}>
+      <span className="num" style={{ fontSize: 13, fontWeight: 600, color: t.length ? 'var(--ink-2)' : 'var(--muted)' }}>{t.join(' · ') || 'งบไตรมาสล่าสุดยังไม่ครบ'}</span>
+      {bars.length > 1 && <span role="img" aria-label={`ยอดขายรายปี ${bars[0][0]} ถึง ${bars[bars.length - 1][0]}`} style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 26, flex: 'none' }}>{bars.map(([y, v]) => <i key={y} style={{ width: 8, height: Math.max(2, (v / top) * 26), borderRadius: '3px 3px 0 0', background: 'var(--violet)' }} />)}</span>}
     </div>
   );
 }
@@ -208,7 +200,7 @@ export default function WatchlistClient({ items, canAdd }) {
               <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontSize: 12, fontWeight: 700, padding: '3px 10px', background: tone(s.look).bg }}>{s.label || 'ยังไม่มีบทวิเคราะห์'}</span>
               <span className="num" style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct, s.quoteTime)}</span>
             </div>
-            <ZoneLine s={s} />
+            <Glance g={s.glance} />
           </Link>
         ))}
         {folded && <button type="button" className="btn-ghost" onClick={() => setAll(true)}>ดูทั้งหมด {shown.length} ตัว</button>}

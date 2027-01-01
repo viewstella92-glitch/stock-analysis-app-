@@ -16,7 +16,7 @@ export default function HoldCard({ ticker, signs, zone, price }) {
   const away = zone && price ? (1 - zone.high / price) * 100 : null;
   return (
     <section id="hold" className="card section" style={{ gap: 16 }}>
-      <div className="section-head"><h2 className="h3">แผนถือยาว</h2>{signs.period && <span className="tag tag-fact">งบถึง {thDate(signs.period)}</span>}</div>
+      <div className="section-head"><h2 className="h3">แผนถือยาว</h2>{signs.period && <span className="tag tag-fact">งบถึง {thDate(signs.period)}{signs.source ? ` · ${signs.source}` : ''}</span>}</div>
       <div>
         <h3 style={h}>เหตุผลที่ควรคิดขาย</h3>
         <p className="muted" style={{ margin: '2px 0 4px', fontSize: 13, lineHeight: 1.5 }}>ดูจากธุรกิจ ไม่ใช่ราคาที่ลง เช็คใหม่ทุกครั้งที่งบออก</p>

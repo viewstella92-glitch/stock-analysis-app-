@@ -34,8 +34,6 @@ export function DecisionCard({ data }) {
   );
 }
 
-const show = (s) => (s.unit === 'money' ? bigMoney(s.v) : s.unit === 'pct' ? `${s.v < 0 ? '−' : ''}${Math.abs(s.v).toFixed(0)}%` : s.v >= 1e9 ? `${(s.v / 1e9).toFixed(2)}B` : `${(s.v / 1e6).toFixed(0)}M`);
-
 export function HealthCard({ health }) {
   return (
     <section id="health" className="card section">
@@ -44,26 +42,14 @@ export function HealthCard({ health }) {
         {health.last && <span className="tag tag-fact">งบรายปีถึง {thDate(health.last)}</span>}
       </div>
       {health.checks.map((c) => {
-        const top = c.series ? Math.max(...c.series.map((s) => Math.abs(s.v)), 1e-9) : 1;
         return (
           <div key={c.key} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 12, borderBottom: '1px dashed var(--dash)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><strong style={{ fontSize: 15 }}>{c.title}</strong><Badge s={c.status} /></div>
             <span className="num" style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--ink-2)' }}>{c.text}</span>
-            {c.series && c.series.length > 1 && (
-              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${c.series.length}, minmax(0, 1fr))`, gap: 6, alignItems: 'end' }}>
-                {c.series.map((s) => (
-                  <div key={s.year} className="num" style={{ textAlign: 'center', fontSize: 11, lineHeight: 1.35 }}>
-                    <div aria-hidden="true" style={{ height: Math.max(3, (Math.abs(s.v) / top) * 34), borderRadius: 5, background: s.v < 0 ? '#ff8a7a' : '#b9a6ff', marginBottom: 3 }} />
-                    <div style={{ fontWeight: 700, color: s.v < 0 ? 'var(--down-text)' : undefined }}>{show(s)}</div>
-                    <div className="muted">{s.year}</div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         );
       })}
-      <p className="source" style={{ margin: 0 }}>ที่มา: SEC EDGAR · แท่งของข้อเงินสดคือเงินที่เหลือหลังหักเงินลงทุน · จำนวนหุ้นปรับการแตกหุ้นแล้ว และปีที่ขาดทุนมักไม่นับหุ้นที่อาจออกเพิ่ม · บริษัทที่เพิ่งเข้าตลาด จำนวนหุ้นจะกระโดดเป็นปกติ</p>
+      <p className="source" style={{ margin: 0 }}>ที่มา: SEC EDGAR · เช็คจาก 5 ปีล่าสุด · จำนวนหุ้นปรับการแตกหุ้นแล้ว และปีที่ขาดทุนมักไม่นับหุ้นที่อาจออกเพิ่ม · บริษัทที่เพิ่งเข้าตลาด จำนวนหุ้นจะกระโดดเป็นปกติ</p>
     </section>
   );
 }
