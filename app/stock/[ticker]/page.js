@@ -1,7 +1,9 @@
 import { MomentumCard } from '@/components/Momentum';
 import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
-import TradeChart from '@/components/TradeChart';
+import LongChart from '@/components/LongChart';
+import HoldCard from '@/components/HoldCard';
+import { businessSigns, holdAnswer } from '@/lib/hold';
 import ChartAnalysis from '@/components/ChartAnalysis';
 import ReversalCard from '@/components/ReversalCard';
 import ValueProof from '@/components/ValueProof';
@@ -199,6 +201,7 @@ export default async function StockPage({ params, searchParams }) {
     peakEarnings: auto && auto.method === 'pe-range',
     recent: s && s.netIncome ? s.netIncome.yoy : null,
   });
+  const signs = businessSigns(s, health, facts.profile && facts.profile.industry);
   const decision = decide({ facts, auto, health, implied, company });
 
   const quoteOld = q && q.time && Date.now() - new Date(q.time).getTime() > 4 * 86400000;
@@ -288,8 +291,8 @@ export default async function StockPage({ params, searchParams }) {
       <StockTabs
         tabs={[
           { k: 'sum', label: 'สรุป', node: (<>
+      <HoldCard ticker={ticker} answer={holdAnswer(health, signs, decision.rows.find((r) => r.key === 'price').status)} signs={signs} zone={facts.levels && facts.levels.zone} price={price} />
       <DecisionCard data={decision} />
-      <MomentumCard ticker={ticker} />
       <BeforeBuying data={beforeBuying(facts, auto)} />
           </>) },
           { k: 'know', label: 'ธุรกิจ', node: (<>
@@ -299,7 +302,8 @@ export default async function StockPage({ params, searchParams }) {
       <Terms />
           </>) },
           { k: 'chart', label: 'กราฟ', node: (<>
-      <TradeChart ticker={ticker} history={facts.history} source={facts.historySource} price={price} levels={facts.levels} pattern={facts.chart && facts.chart.reversal ? facts.chart.reversal.pattern : null} earnings={facts.earnings && !facts.earnings.unconfirmed ? facts.earnings.date : null} />
+      <LongChart ticker={ticker} history={facts.history} source={facts.historySource} levels={facts.levels} pattern={facts.chart && facts.chart.reversal ? facts.chart.reversal.pattern : null} />
+      <MomentumCard ticker={ticker} />
 
       {facts.chart && facts.chart.reversal && <ReversalCard rev={facts.chart.reversal} />}
       {facts.chart && <ChartAnalysis chart={facts.chart} />}
@@ -324,7 +328,7 @@ export default async function StockPage({ params, searchParams }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <strong style={{ fontSize: 14 }}>แนวโน้ม: {a.levels.trend === 'up' ? 'ขาขึ้น' : a.levels.trend === 'down' ? 'ขาลง' : 'ไซด์เวย์ / ยังไม่ชัด'}</strong>
                 <span style={{ fontSize: 12, color: 'var(--ink-2)', lineHeight: 1.4 }}>
-                  {a.levels.trendWhy}{a.levels.trend === 'down' ? ' · แนวรับในขาลงหลุดง่ายกว่าปกติ ถ้าจะซื้อควรแบ่งไม้และตั้งจุดตัดขาดทุน' : ''}
+                  {a.levels.trendWhy}{a.levels.trend === 'down' ? ' · แนวรับในขาลงหลุดง่ายกว่าปกติ' : ''}
                 </span>
               </div>
             </div>

@@ -49,10 +49,20 @@ export async function GET(req) {
       if (done || broke) {
         const subject = done ? `${row.ticker}: ${p.name} ยืนยันแล้ว` : `${row.ticker}: ${p.name} ทะลุหลอก`;
         const text = done
-          ? `ปิดเหนือเส้นคอ $${p.neck} · วอลุ่ม ${p.volume} เท่าของปกติ${p.volume < 1.3 ? ' (ยังไม่หนุน)' : ''} · ถือว่าผิดถ้าปิดต่ำกว่า $${p.stop}`
+          ? `ปิดเหนือเส้นคอ $${p.neck} · วอลุ่ม ${p.volume} เท่าของปกติ${p.volume < 1.3 ? ' (ยังไม่หนุน)' : ''}`
           : `ราคาหลุดกลับลงมาใต้เส้นคอ $${p.neck} สัญญาณกลับตัวใช้ไม่ได้แล้ว`;
-        const sent = await notify(['app', 'push'], subject, text, `/stock/${row.ticker}#chart`);
+        const sent = await notify(['app'], subject, text, `/stock/${row.ticker}#chart`); // chart news: in the app, no push
         await db.insert('sa_alert_events', [{ ticker: row.ticker, kind: 'pattern', price: auto.analyzedPrice, message: `${subject} · ${text}`, channels: sent }]);
+      }
+      // The reason to own it changed: the one alert a long-term holder needs on the phone.
+      const now = auto && auto.business, old = prev && prev.business;
+      const RANK = { good: 0, warn: 1, bad: 2 };
+      if (now && old && now.status in RANK && old.status in RANK && now.status !== old.status) {
+        const worse = RANK[now.status] > RANK[old.status];
+        const subject = worse ? `${row.ticker}: ธุรกิจเริ่มมีสัญญาณเตือน` : `${row.ticker}: ธุรกิจดูดีขึ้นกว่าเดิม`;
+        const text = `${now.bad.length ? now.bad.join(' · ') : worse ? 'มีข้อที่แย่ลงในงบล่าสุด' : 'ไม่มีข้อที่แย่ชัดเจนแล้ว'} · ลองทบทวนเหตุผลที่ถือ`;
+        const sent = await notify(['app', 'push'], subject, text, `/stock/${row.ticker}#hold`);
+        await db.insert('sa_alert_events', [{ ticker: row.ticker, kind: 'business', price: auto.analyzedPrice, message: `${subject} · ${text}`, channels: sent }]);
       }
       if (verdictChanged) {
         const subject = `${row.ticker}: คำตัดสินเปลี่ยนเป็น “${auto.verdictLabel}”`;

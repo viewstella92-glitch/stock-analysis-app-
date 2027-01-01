@@ -21,7 +21,6 @@ export default async function Home() {
   return (
     <main className="screen">
       <HomeHero hello={greetingTime()} today={today} count={items.length} />
-      <PicksCard rec={picks} mine={items.map((i) => i.ticker)} />
       {error && <p className="warn" style={{ margin: '12px 16px 0' }}>โหลดรายการหุ้นไม่ได้: {error}</p>}
       {!process.env.FINNHUB_API_KEY && (
         <p className="warn" style={{ margin: '12px 16px 0' }}>ยังไม่ได้ใส่ FINNHUB_API_KEY ราคาจะยังไม่ขึ้น</p>
@@ -30,6 +29,8 @@ export default async function Home() {
       <h2 style={{ margin: '24px 16px 0', fontSize: 18, fontWeight: 800 }}>หุ้นที่ติดตาม</h2>
       <TodayList today={today} />
       <WatchlistClient items={list} canAdd={!stocks.some((s) => s.fallback)} />
+
+      <PicksCard rec={picks} mine={items.map((i) => i.ticker)} />
 
       <h2 style={{ margin: '28px 16px 0', fontSize: 18, fontWeight: 800 }}>ข่าวและสรุป</h2>
       <NewsStories />
