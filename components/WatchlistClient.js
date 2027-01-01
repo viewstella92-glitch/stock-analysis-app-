@@ -125,7 +125,7 @@ export default function WatchlistClient({ items, canAdd }) {
 
   return (
     <>
-      <div style={{ padding: '14px 16px 0', position: 'relative', zIndex: 20 }}>
+      <div style={{ padding: '14px 16px 0', position: 'relative', zIndex: 5 }}>
         <form onSubmit={add} style={{ display: 'flex', gap: 8 }}>
           <label htmlFor="q" className="sr-only">ค้นหาหรือเพิ่มหุ้น</label>
           <input
