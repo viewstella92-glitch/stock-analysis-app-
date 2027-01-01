@@ -3,8 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { quoteDay } from '@/lib/format';
-
-const COLORS = ['#6d4aff', '#8fc7ff', '#ffe066', '#ff8a7a', '#b9a6ff', '#d4ff4f'];
+import { tone, toneKey } from '@/lib/tone';
 
 function fmtPrice(v) {
   return v === null || v === undefined ? '—' : '$' + v.toFixed(2);
@@ -21,29 +20,21 @@ function gaugeFill(s) {
   return Math.max(0.05, 1 - s.zoneDist / 40);
 }
 
-function ZoneGauge({ s, inZone }) {
-  if (s.broken || s.freefall) {
-    return (
-      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--down-text)' }}>
-        ⚠️ {s.freefall ? 'หลุดแนวรับทุกระดับในรอบ 2 ปี · รอฐานใหม่' : 'หลุดแนวรับ · รอยืนกลับเหนือโซนก่อน'}
-      </span>
-    );
-  }
-  if (!s.zone) {
-    return s.zoneNote ? <span className="muted" style={{ fontSize: 11 }}>ยังไม่มีโซนซื้อ: {s.zoneNote}</span> : null;
-  }
+function ZoneLine({ s }) {
+  const small = { fontSize: 12, fontWeight: 600 };
+  if (s.broken || s.freefall) return <span style={{ ...small, color: 'var(--down-text)' }}>หลุดแนวรับ รอตั้งหลักก่อน</span>;
   const fill = gaugeFill(s);
-  if (fill === null) return null;
-  const label = inZone ? (s.trend === 'down' ? 'อยู่ที่แนวรับ · ขาลง ⚠️' : 'อยู่ในโซนแนวรับ 🎉') : s.zoneDist >= 100 ? `ห่างโซนซื้อ ${Math.round(s.zoneDist).toLocaleString('en-US')}%` : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
+  if (!s.zone || fill === null) return <span className="muted" style={small}>ยังไม่มีโซนซื้อ</span>;
+  const label = s.status === 'in' ? (s.trend === 'down' ? 'ที่แนวรับ แต่ขาลง' : 'ที่แนวรับ') : s.zoneDist >= 100 ? `ห่าง ${Math.round(s.zoneDist).toLocaleString('en-US')}%` : `อีก ${s.zoneDist.toFixed(1)}% ถึงโซนซื้อ`;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} aria-label={label}>
-      <div className={'gauge' + (fill === 1 && s.trend !== 'down' ? ' full' : '')} style={{ flex: 1 }}>
-        <i style={{ width: `${fill * 100}%` }} />
-      </div>
-      <span style={{ fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', color: fill >= 0.8 ? 'var(--violet-text)' : 'var(--muted)' }}>{label}</span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div className="gauge" aria-hidden="true" style={{ flex: 1 }}><i style={{ width: `${fill * 100}%` }} /></div>
+      <span className="num" style={{ ...small, whiteSpace: 'nowrap' }}>{label}</span>
     </div>
   );
 }
+
+const FIRST = 6; // cards shown before "ดูทั้งหมด"
 
 const SEEN_VERDICT = 'sa_verdict_seen';
 
@@ -69,6 +60,7 @@ export default function WatchlistClient({ items, canAdd }) {
   }, [items]);
 
   const [filter, setFilter] = useState('all');
+  const [all, setAll] = useState(false);
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState('');
@@ -97,19 +89,21 @@ export default function WatchlistClient({ items, canAdd }) {
     return () => clearTimeout(t);
   }, [q, canAdd]);
 
+  const TESTS = { all: () => true, in: (i) => i.status === 'in', opportunity: (i) => i.verdict === 'opportunity', watch: (i) => i.verdict === 'watch', care: (i) => toneKey(i.verdict) === 'care' };
   const filters = [
     { k: 'all', label: 'ทั้งหมด' },
-    { k: 'in', label: 'เข้าโซนซื้อ' },
+    { k: 'in', label: 'ที่แนวรับ' },
     { k: 'opportunity', label: 'โอกาส' },
-    { k: 'watch', label: 'น่าสนใจ' },
-    { k: 'trap', label: 'กับดัก' },
-  ];
+    { k: 'watch', label: 'รอดู' },
+    { k: 'care', label: 'ระวัง' },
+  ].map((f) => ({ ...f, n: items.filter(TESTS[f.k]).length }));
   const shown = items.filter((i) => {
     if (q && !i.ticker.includes(q.toUpperCase()) && !(i.name || '').toUpperCase().includes(q.toUpperCase())) return false;
-    if (filter === 'in') return i.status === 'in';
-    if (filter === 'opportunity' || filter === 'trap' || filter === 'watch') return i.verdict === filter;
-    return true;
+    return TESTS[filter](i);
   });
+
+  const folded = !all && filter === 'all' && !q && shown.length > FIRST + 1;
+  const cards = folded ? shown.slice(0, FIRST) : shown;
 
   async function add(e, symbol) {
     if (e) e.preventDefault();
@@ -194,63 +188,29 @@ export default function WatchlistClient({ items, canAdd }) {
 
       <div style={{ display: 'flex', gap: 8, padding: '12px 16px', overflowX: 'auto' }}>
         {filters.map((f) => (
-          <button key={f.k} className={'chip' + (filter === f.k ? ' active' : '')} onClick={() => setFilter(f.k)}>
-            {f.label}
+          <button key={f.k} className={'chip' + (filter === f.k ? ' active' : '')} aria-pressed={filter === f.k} onClick={() => setFilter(f.k)}>
+            {f.label} {f.n}
           </button>
         ))}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 16px' }}>
         {shown.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>ยังไม่มีหุ้นในหมวดนี้</p>}
-        {shown.map((s, idx) => {
-          const color = COLORS[idx % COLORS.length];
-          const darkText = ['#ffe066', '#d4ff4f', '#8fc7ff'].includes(color);
-          const inZone = s.status === 'in';
-          return (
-            <Link
-              key={s.ticker}
-              href={`/stock/${s.ticker}`}
-              className="card-flat"
-              style={{ textDecoration: 'none', padding: '12px 14px', display: 'flex', gap: 12, alignItems: 'center', boxShadow: inZone ? 'var(--shadow)' : 'none' }}
-            >
-              <span className="logo-tile" style={{ background: color, color: darkText ? 'var(--ink)' : '#fff' }}>{s.ticker[0]}</span>
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <span style={{ fontSize: 16, fontWeight: 700 }}>{s.ticker}</span>
-                  <span className="num" style={{ fontSize: 16, fontWeight: 700 }}>{fmtPrice(s.price)}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontWeight: 700, background: s.verdict === 'opportunity' ? 'var(--lime)' : s.broken || s.verdict === 'wait' ? '#ffb3a7' : s.verdict === 'watch' ? 'var(--sky)' : s.verdict === 'trap' ? 'var(--down-bg)' : s.verdict === 'expensive' ? 'var(--yellow)' : '#edeaf5' }}>
-                    {s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}{inZone ? ' · ที่แนวรับ' : s.broken && s.verdict !== 'wait' ? ' · หลุดแนวรับ' : ''}
-                  </span>
-                  <span className="num" style={{ fontSize: 12, fontWeight: 600, color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct, s.quoteTime)}</span>
-                </div>
-                <span className="num muted" style={{ fontSize: 12 }}>
-                  {s.name}{s.zone ? ` · แนวรับ $${s.zone.low}–${s.zone.high}` : ''}
-                </span>
-                {s.chart && (
-                  <span style={{ fontSize: 11, fontWeight: 600, color: s.chart.bias === 'up' ? 'var(--up-text)' : s.chart.bias === 'down' ? 'var(--down-text)' : 'var(--ink-2)' }}>
-                    {s.chart.bias === 'up' ? '▲' : s.chart.bias === 'down' ? '▼' : '◆'} {s.chart.label}
-                  </span>
-                )}
-                {s.pending && <span className="muted" style={{ fontSize: 11 }}>อาจเปลี่ยนเป็น “{s.pending}” · รอยืนยันวันที่ 2</span>}
-                <ZoneGauge s={s} inZone={inZone} />
-                {(s.verdictChange || (s.daysToEarnings !== null && s.daysToEarnings !== undefined && s.daysToEarnings <= 14)) && (
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {s.verdictChange && (
-                      <span className="changed-badge">🔄 เปลี่ยนจาก “{s.verdictChange.from || '—'}”</span>
-                    )}
-                    {s.daysToEarnings !== null && s.daysToEarnings !== undefined && s.daysToEarnings <= 14 && (
-                      <span className="tag" style={{ background: s.daysToEarnings <= 3 ? '#ffb3a7' : 'var(--sky)', border: '1.5px solid var(--ink)', fontWeight: 700 }}>
-                        ⏳ {s.daysToEarnings === 0 ? 'ประกาศงบวันนี้' : `อีก ${s.daysToEarnings} วันงบออก`}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </Link>
-          );
-        })}
+        {cards.map((s) => (
+          <Link key={s.ticker} href={`/stock/${s.ticker}`} className="card-flat" style={{ textDecoration: 'none', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+              <strong style={{ fontSize: 17 }}>{s.ticker}</strong>
+              <span className="muted" style={{ flex: 1, minWidth: 0, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</span>
+              <span className="num" style={{ fontSize: 17, fontWeight: 700 }}>{fmtPrice(s.price)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontSize: 12, fontWeight: 700, padding: '3px 10px', background: tone(s.verdict).bg }}>{s.verdictLabel || 'ยังไม่มีบทวิเคราะห์'}</span>
+              <span className="num" style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct, s.quoteTime)}</span>
+            </div>
+            <ZoneLine s={s} />
+          </Link>
+        ))}
+        {folded && <button type="button" className="btn-ghost" onClick={() => setAll(true)}>ดูทั้งหมด {shown.length} ตัว</button>}
       </div>
     </>
   );

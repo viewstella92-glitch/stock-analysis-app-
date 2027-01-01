@@ -1,8 +1,7 @@
 'use client';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import Bull from './Bull';
 import StoryViewer from './StoryViewer';
-import Confetti from './Confetti';
 
 const pct = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`;
 
@@ -59,7 +58,7 @@ function buildSlides(d) {
       node: (
         <Slide kicker="📉 ร่วงหนักที่สุด" big={d.worst.ticker} bull="worried">
           <span className="num" style={{ fontSize: 30, fontWeight: 800, color: 'var(--down-text)' }}>{pct(d.worst.pct)}</span>
-          <br />ร่วงแบบนี้อาจกลายเป็นโอกาส ถ้าพื้นฐานยังดี
+          <br />ลองเข้าไปดูว่าร่วงเพราะอะไร ก่อนคิดว่าเป็นของถูก
         </Slide>
       ),
     });
@@ -83,8 +82,8 @@ function buildSlides(d) {
       id: 'inzone',
       className: 'mood-good',
       node: (
-        <Slide kicker="🎉 อยู่ในโซนซื้อตอนนี้" big={d.inZone.slice(0, 3).join(' ')} bull="party">
-          ถึงราคาที่ตั้งใจรอแล้ว ลองเปิดดูบทวิเคราะห์ก่อนตัดสินใจนะ
+        <Slide kicker="📍 อยู่ที่แนวรับตอนนี้" big={d.inZone.slice(0, 3).join(' ')} bull="neutral">
+          ถึงแนวรับไม่ได้แปลว่าต้องซื้อ เข้าไปอ่านเหตุผลก่อนนะ
         </Slide>
       ),
     });
@@ -167,10 +166,6 @@ export default function RecapCard() {
   const [loading, setLoading] = useState(false);
   const [groups, setGroups] = useState(null);
   const [err, setErr] = useState('');
-  const [fire, setFire] = useState(0);
-  const onSeen = useCallback((id) => {
-    if (id === 'inzone') setFire(Date.now());
-  }, []);
 
   async function open() {
     setLoading(true);
@@ -203,10 +198,8 @@ export default function RecapCard() {
           groups={groups}
           duration={5500}
           onClose={() => setGroups(null)}
-          onSeen={onSeen}
         />
       )}
-      <Confetti fire={fire} />
     </>
   );
 }

@@ -12,6 +12,7 @@ export default async function AlertsPage({ searchParams }) {
   const options = stocks.map((s) => ({
     ticker: s.ticker,
     verdictLabel: (s.auto && s.auto.verdictLabel) || (s.analysis && s.analysis.verdictLabel),
+    verdict: (s.auto && s.auto.verdict) || null,
     zones: (s.auto && s.auto.zones) || (s.analysis && s.analysis.zones) || {},
     plan: (s.auto && s.auto.plan) || (s.analysis && s.analysis.plan) || null,
     hasAuto: Boolean(s.auto && s.auto.zones),
@@ -28,7 +29,7 @@ export default async function AlertsPage({ searchParams }) {
           <span className="muted" style={{ fontSize: 13 }}>เราเฝ้าราคาให้ คุณไปทำอย่างอื่นได้เลย</span>
         </div>
       </header>
-      <AlertsClient options={options} initialTicker={selected} price={quote ? quote.price : null} />
+      <AlertsClient options={options} initialTicker={selected} price={quote ? quote.price : null} startOpen={Boolean(searchParams.ticker)} />
       <BottomNav active="alerts" />
     </main>
   );

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PushToggle from './PushToggle';
+import { tone } from '@/lib/tone';
 
 const KIND = { zone: 'เข้าโซน', support: 'หลุดแนวรับ', target: 'ถึงเป้า', verdict: 'คำตัดสินเปลี่ยน', earnings_soon: 'งบใกล้ออก', earnings_result: 'ผลงบ' };
 
@@ -9,7 +10,9 @@ function when(iso) {
   return new Date(iso).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
-export default function AlertsClient({ options, initialTicker, price }) {
+const SHORT = 4;
+
+export default function AlertsClient({ options, initialTicker, price, startOpen }) {
   const router = useRouter();
   const [ticker, setTicker] = useState(initialTicker);
   const opt = useMemo(() => options.find((o) => o.ticker === ticker) || { zones: {} }, [options, ticker]);
@@ -27,6 +30,8 @@ export default function AlertsClient({ options, initialTicker, price }) {
   const [useSupport, setUseSupport] = useState(true);
   const [useTarget, setUseTarget] = useState(true);
   const [freq, setFreq] = useState('every');
+  const [form, setForm] = useState(Boolean(startOpen));
+  const [allEvents, setAllEvents] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [data, setData] = useState({ alerts: [], events: [], loading: true });
@@ -40,6 +45,7 @@ export default function AlertsClient({ options, initialTicker, price }) {
     setData({ alerts: d.alerts || [], events: d.events || [], error: d.error, loading: false });
   }
   useEffect(() => { load(); }, []);
+  useEffect(() => { if (startOpen) document.getElementById('custom')?.scrollIntoView(); }, [startOpen, data.loading]);
 
   function pickTicker(t) {
     setTicker(t);
@@ -87,11 +93,62 @@ export default function AlertsClient({ options, initialTicker, price }) {
     load();
   }
 
+  const watched = data.alerts.some((a) => a.ticker === ticker && a.active && a.zone_mode === 'auto');
   const step = { fontSize: 14, fontWeight: 700 };
   const chLabel = { app: 'ในแอพ', push: 'แจ้งเตือนบนเครื่อง' };
 
   return (
     <>
+      <section className="card section">
+        <h2 className="h3">แจ้งเตือนบนเครื่องนี้</h2>
+        <PushToggle />
+      </section>
+
+      <section style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <h2 className="h3" style={{ margin: '0 4px' }}>แจ้งเตือนล่าสุด</h2>
+        {!data.loading && data.events.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>ยังไม่เคยแจ้งเตือน</p>}
+        {(allEvents ? data.events : data.events.slice(0, SHORT)).map((e) => (
+          <div key={e.id} className="card-flat" style={{ padding: '10px 14px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+            <span className="tag" style={{ fontWeight: 700, background: e.kind === 'zone' ? 'var(--sky)' : e.kind === 'support' ? 'var(--down-bg)' : 'var(--sky)' }}>{KIND[e.kind] || e.kind}</span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, lineHeight: 1.45 }}>{e.message}</div>
+              <div className="source">{when(e.created_at)} · ส่งทาง {(e.channels || []).map((c) => chLabel[c] || c).join(', ')}</div>
+            </div>
+          </div>
+        ))}
+        {!allEvents && data.events.length > SHORT && <button type="button" className="btn-ghost" onClick={() => setAllEvents(true)}>ดูทั้งหมด {data.events.length} รายการ</button>}
+      </section>
+
+      <section style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="section-head" style={{ margin: '0 4px' }}>
+          <h2 className="h3">กำลังเฝ้า {data.alerts.filter((a) => a.active).length} ตัว</h2>
+          <span className="muted" style={{ fontSize: 12 }}>เช็คทุก 10 นาที ช่วงตลาดเปิด</span>
+        </div>
+        {data.error && <p className="warn" style={{ margin: 0 }}>{data.error}</p>}
+        {!data.loading && data.alerts.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>ยังไม่มีการแจ้งเตือน</p>}
+        {data.alerts.map((a) => {
+          const inZone = a.active && a.state && a.state.inZone;
+          return (
+            <div key={a.id} className="card-flat" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, background: '#fff', opacity: a.active ? 1 : 0.6 }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 15, fontWeight: 700 }}>{a.ticker} <span className="num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{Number(a.zone_high) > 0 ? `$${Number(a.zone_low)}–${Number(a.zone_high)}` : 'ยังไม่มีโซน'}</span>{a.zone_mode === 'auto' && <span className="tag tag-opinion" style={{ marginLeft: 6 }}>ปรับอัตโนมัติ</span>}</div>
+                <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>
+                  {!a.active ? 'ปิดอยู่' : inZone ? (a.state.muted ? `อยู่ในโซน แต่ไม่เตือนเพราะ “${a.state.muted}”` : a.state.quiet ? 'อยู่ในโซน แต่ยังขาลง จึงบอกแค่ในแอพ' : 'อยู่ในโซนแล้ว!') : Number(a.zone_high) > 0 ? 'รอราคาเข้าโซน' : 'รอแนวรับที่ยืนยันแล้ว'}
+                  {a.last_price ? ` · ล่าสุด $${Number(a.last_price).toFixed(2)} (${when(a.last_checked_at)})` : ' · ยังไม่ได้เช็ค'}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--muted)' }}>{(a.channels || []).map((c) => chLabel[c]).join(' · ')} · {a.frequency === 'once' ? 'ครั้งเดียว' : 'ไม่เกินสัปดาห์ละครั้ง'}</div>
+              </div>
+              <button className="btn-ghost" style={{ height: 36, fontSize: 12 }} onClick={() => toggleActive(a)}>{a.active ? 'ปิด' : 'เปิด'}</button>
+              <button className="btn-ghost" style={{ height: 36, fontSize: 12 }} onClick={() => remove(a)} aria-label={`ลบการแจ้งเตือน ${a.ticker}`}>ลบ</button>
+            </div>
+          );
+        })}
+      </section>
+
+      <section style={{ padding: '20px 16px 0' }} id="custom">
+        <button type="button" className="btn-ghost" style={{ width: '100%', background: '#fff' }} aria-expanded={form} onClick={() => setForm(!form)}>{form ? 'ซ่อนการตั้งเอง' : '+ ตั้งแจ้งเตือนเอง'}</button>
+      </section>
+      {form && (
       <section className="card section">
         {options.length > 1 && (
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
@@ -108,10 +165,11 @@ export default function AlertsClient({ options, initialTicker, price }) {
               {price && ticker === initialTicker && <span className="num muted" style={{ fontSize: 13 }}>ตอนนี้ ${price.toFixed(2)}</span>}
             </div>
           </div>
-          {opt.verdictLabel && <span className="tag" style={{ fontWeight: 700, background: 'var(--lime)', border: '2px solid var(--ink)' }}>{opt.verdictLabel}</span>}
+          {opt.verdictLabel && <span className="tag" style={{ fontWeight: 700, background: tone(opt.verdict).bg }}>{opt.verdictLabel}</span>}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {watched && <p className="source" style={{ margin: 0, fontSize: 13 }}>{ticker} เฝ้าโซนอัตโนมัติให้อยู่แล้ว ตั้งเพิ่มเฉพาะเมื่ออยากใช้ราคาอื่น</p>}
           <span style={step}>1 · เลือกโซน</span>
           {presets.map((p) => (
             <button
@@ -161,12 +219,7 @@ export default function AlertsClient({ options, initialTicker, price }) {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span style={step}>3 · แจ้งเตือนบนมือถือ</span>
-          <PushToggle compact />
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span style={step}>4 · บ่อยแค่ไหน</span>
+          <span style={step}>3 · บ่อยแค่ไหน</span>
           <div className="grid-2">
             <button className={'chip' + (freq === 'once' ? ' on' : '')} style={{ justifyContent: 'center' }} onClick={() => setFreq('once')}>ครั้งเดียว</button>
             <button className={'chip' + (freq === 'every' ? ' on' : '')} style={{ justifyContent: 'center' }} onClick={() => setFreq('every')}>ไม่เกินสัปดาห์ละครั้ง</button>
@@ -176,46 +229,7 @@ export default function AlertsClient({ options, initialTicker, price }) {
         {msg && <p className={msg.startsWith('เปิด') ? 'source' : 'warn'} style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
         <button className="btn-primary" onClick={save} disabled={busy || !ticker}>{busy ? 'กำลังบันทึก…' : 'เปิดการแจ้งเตือน'}</button>
       </section>
-
-      <section style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div className="section-head" style={{ margin: '0 4px' }}>
-          <h2 className="h3">ที่เปิดอยู่</h2>
-          <span className="muted" style={{ fontSize: 12 }}>เช็คทุก 10 นาที ช่วงตลาดเปิด</span>
-        </div>
-        {data.error && <p className="warn" style={{ margin: 0 }}>{data.error}</p>}
-        {!data.loading && data.alerts.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>ยังไม่มีการแจ้งเตือน</p>}
-        {data.alerts.map((a) => {
-          const inZone = a.active && a.state && a.state.inZone;
-          return (
-            <div key={a.id} className="card-flat" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, background: inZone ? 'var(--lime)' : '#fff', opacity: a.active ? 1 : 0.6 }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 15, fontWeight: 700 }}>{a.ticker} <span className="num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{Number(a.zone_high) > 0 ? `$${Number(a.zone_low)}–${Number(a.zone_high)}` : 'ยังไม่มีโซน'}</span>{a.zone_mode === 'auto' && <span className="tag tag-opinion" style={{ marginLeft: 6 }}>ปรับอัตโนมัติ</span>}</div>
-                <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>
-                  {!a.active ? 'ปิดอยู่' : inZone ? (a.state.muted ? `อยู่ในโซน แต่ไม่เตือนเพราะ “${a.state.muted}”` : a.state.quiet ? 'อยู่ในโซน แต่ยังขาลง จึงบอกแค่ในแอพ' : 'อยู่ในโซนแล้ว!') : Number(a.zone_high) > 0 ? 'รอราคาเข้าโซน' : 'รอแนวรับที่ยืนยันแล้ว'}
-                  {a.last_price ? ` · ล่าสุด $${Number(a.last_price).toFixed(2)} (${when(a.last_checked_at)})` : ' · ยังไม่ได้เช็ค'}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--muted)' }}>{(a.channels || []).map((c) => chLabel[c]).join(' · ')} · {a.frequency === 'once' ? 'ครั้งเดียว' : 'ไม่เกินสัปดาห์ละครั้ง'}</div>
-              </div>
-              <button className="btn-ghost" style={{ height: 36, fontSize: 12 }} onClick={() => toggleActive(a)}>{a.active ? 'ปิด' : 'เปิด'}</button>
-              <button className="btn-ghost" style={{ height: 36, fontSize: 12 }} onClick={() => remove(a)} aria-label={`ลบการแจ้งเตือน ${a.ticker}`}>ลบ</button>
-            </div>
-          );
-        })}
-      </section>
-
-      <section style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <h2 className="h3" style={{ margin: '0 4px' }}>ประวัติการแจ้งเตือน</h2>
-        {!data.loading && data.events.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>ยังไม่เคยแจ้งเตือน</p>}
-        {data.events.map((e) => (
-          <div key={e.id} className="card-flat" style={{ padding: '10px 14px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-            <span className="tag" style={{ fontWeight: 700, background: e.kind === 'zone' ? 'var(--lime)' : e.kind === 'support' ? 'var(--down-bg)' : 'var(--sky)' }}>{KIND[e.kind] || e.kind}</span>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 14, lineHeight: 1.45 }}>{e.message}</div>
-              <div className="source">{when(e.created_at)} · ส่งทาง {(e.channels || []).map((c) => chLabel[c] || c).join(', ')}</div>
-            </div>
-          </div>
-        ))}
-      </section>
+      )}
     </>
   );
 }

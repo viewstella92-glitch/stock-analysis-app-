@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-// Trash button on the stock page: asks once, then removes the stock (and its alerts) and goes home.
+// Row in the stock menu: asks once, then removes the stock (and its alerts) and goes home.
 export default function RemoveStock({ ticker }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -26,10 +26,8 @@ export default function RemoveStock({ ticker }) {
 
   return (
     <>
-      <button type="button" className="icon-btn" aria-label={`ลบ ${ticker} ออกจากรายการ`} onClick={() => setOpen(true)} style={{ background: '#ffd6dc' }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-        </svg>
+      <button type="button" onClick={() => setOpen(true)} style={{ color: 'var(--down-text)' }}>
+        ลบออกจากรายการ
       </button>
       {open && (
         <div role="dialog" aria-modal="true" aria-label="ยืนยันการลบ" onClick={() => !busy && setOpen(false)}

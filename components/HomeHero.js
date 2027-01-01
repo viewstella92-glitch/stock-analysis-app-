@@ -1,61 +1,42 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import Link from 'next/link';
 import Bull from './Bull';
-import Confetti from './Confetti';
+import { tone } from '@/lib/tone';
 
-const ZONE_KEY = 'sa_inzone_seen';
-const CHEERS = ['ลุยกันต่อ! 💪', 'อดทนคือกุญแจ 🔑', 'ซื้อของดีตอนลดราคา 🛒', 'บูลเฝ้าราคาให้อยู่นะ 👀', 'ไม่รีบ ไม่พลาด 😎'];
+const CHEERS = ['อดทนคือกุญแจ 🔑', 'เข้าใจก่อน ค่อยซื้อ 📚', 'บูลเฝ้าราคาให้อยู่นะ 👀', 'ไม่รีบ ไม่พลาด 😎'];
 
-// Greeting from the bull + confetti the first time a stock enters its buy zone.
-export default function HomeHero({ greeting, inZone }) {
-  const [mood, setMood] = useState(greeting.mood);
-  const [fire, setFire] = useState(0);
-  const [line, setLine] = useState(greeting.line);
+// First thing on the home screen: which stocks deserve a look today, and why.
+export default function HomeHero({ hello, today, count }) {
+  const [line, setLine] = useState(today.length ? `วันนี้มี ${today.length} ตัวน่าเข้าไปดู` : count ? 'วันนี้ไม่มีอะไรด่วน พักได้เลย' : 'เพิ่มหุ้นตัวแรกที่อยากติดตามได้เลย');
   const [jump, setJump] = useState(0);
-  const [fresh, setFresh] = useState([]);
-
-  useEffect(() => {
-    let before = [];
-    try {
-      before = JSON.parse(localStorage.getItem(ZONE_KEY) || '[]');
-    } catch {}
-    const newOnes = inZone.filter((t) => !before.includes(t));
-    if (newOnes.length) {
-      setFresh(newOnes);
-      setMood('party');
-      setLine(`เย้! ${newOnes.join(', ')} เพิ่งเข้าโซนซื้อ 🎉`);
-      const t = setTimeout(() => setFire(Date.now()), 400);
-      try {
-        localStorage.setItem(ZONE_KEY, JSON.stringify(inZone));
-      } catch {}
-      return () => clearTimeout(t);
-    }
-    try {
-      localStorage.setItem(ZONE_KEY, JSON.stringify(inZone));
-    } catch {}
-  }, [inZone]);
-
   function poke() {
     setJump((j) => j + 1);
-    if (inZone.length) setFire(Date.now());
-    else setLine(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
+    setLine(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
   }
-
   return (
-    <header style={{ padding: '22px 16px 6px', display: 'flex', gap: 14, alignItems: 'center' }}>
-      <Bull key={jump} mood={jump ? 'neutral' : mood} className={jump ? 'bull-jump-once' : ''} size={68} onClick={poke} label="น้องบูล แตะเพื่อทักทาย" />
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>{greeting.hello}</span>
-        <div className="bubble" aria-live="polite">
-          {line}
-          {fresh.length > 0 && (
-            <a href={`/stock/${fresh[0]}`} style={{ display: 'block', fontSize: 12, marginTop: 4, color: 'var(--violet-text)' }}>
-              ดู {fresh[0]} →
-            </a>
-          )}
+    <header style={{ padding: '20px 16px 0' }}>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+        <Bull key={jump} mood="neutral" className={jump ? 'bull-jump-once' : ''} size={56} onClick={poke} label="น้องบูล แตะเพื่อทักทาย" />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>{hello}</span>
+          <h1 aria-live="polite" style={{ margin: 0, fontSize: 20, fontWeight: 800, lineHeight: 1.3 }}>{line}</h1>
         </div>
       </div>
-      <Confetti fire={fire} />
+      {today.length > 0 && (
+        <section className="card" aria-label="วันนี้ควรดู" style={{ marginTop: 14, overflow: 'hidden' }}>
+          {today.map((i, k) => (
+            <Link key={i.ticker} href={`/stock/${i.ticker}`} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', textDecoration: 'none', borderTop: k ? '1px dashed var(--dash)' : 'none' }}>
+              <span aria-hidden="true" style={{ width: 12, height: 40, flex: 'none', borderRadius: 6, border: '2px solid var(--ink)', background: tone(i.verdict).bg }} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <strong style={{ fontSize: 17 }}>{i.ticker}</strong> <span className="muted" style={{ fontSize: 13 }}>{i.verdictLabel}</span>
+                <span style={{ display: 'block', fontSize: 14, lineHeight: 1.45 }}>{i.focus.why}</span>
+              </span>
+              <span aria-hidden="true" style={{ fontSize: 20 }}>›</span>
+            </Link>
+          ))}
+        </section>
+      )}
     </header>
   );
 }

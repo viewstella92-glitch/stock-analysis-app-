@@ -15,7 +15,9 @@ import { aiConfigured } from '@/lib/ai';
 import NarrativeLoader from '@/components/NarrativeLoader';
 import EarningsCard from '@/components/EarningsCard';
 import { getEarningsInfo } from '@/lib/earnings';
-import RemoveStock from '@/components/RemoveStock';
+import StockMenu from '@/components/StockMenu';
+import Spark from '@/components/Spark';
+import { tone, toneKey } from '@/lib/tone';
 import { money, bigMoney, pct, thDate, thTime, thMonth, zoneStatus, quoteDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -197,46 +199,22 @@ export default async function StockPage({ params, searchParams }) {
           <span style={{ width: 8, height: 8, borderRadius: 4, background: quoteOld || !q ? '#9c97b0' : '#12b76a' }} />
           <span>{q ? `ราคา ณ ${thTime(q.time)}` : 'ไม่มีข้อมูลราคา'}</span>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Link href={`/stock/${ticker}/edit`} className="icon-btn" aria-label="เขียนบทวิเคราะห์ของฉัน" style={{ background: 'var(--yellow)' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
-          </Link>
-          {stock && !stock.fallback && <RemoveStock ticker={ticker} />}
-        </div>
+        <StockMenu ticker={ticker} canRemove={Boolean(stock && !stock.fallback)} />
       </header>
 
-      <section style={{ padding: '14px 20px 0', position: 'relative' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span className="logo-tile" style={{ width: 40, height: 40 }}>{ticker[0]}</span>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, lineHeight: 1.1 }}>{ticker}</h1>
-            <span className="muted" style={{ fontSize: 13 }}>
-              {(facts.profile && facts.profile.name) || (stock && stock.name) || ''}{facts.profile && facts.profile.exchange ? ` · ${exchangeLabel(facts.profile.exchange)}` : ''}
-            </span>
-          </div>
-        </div>
-        <div className="num" style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.1, marginTop: 8, letterSpacing: -1 }}>{money(price)}</div>
-        {q && (
-          <div className="num" style={{ display: 'flex', gap: 8, fontSize: 13, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: q.change >= 0 ? 'var(--up-bg)' : 'var(--down-bg)', color: q.change >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>
+      <section style={{ padding: '12px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.2 }}>{ticker}</h1>
+          <div className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{(facts.profile && facts.profile.name) || (stock && stock.name) || ''}{facts.profile && facts.profile.exchange ? ` · ${exchangeLabel(facts.profile.exchange)}` : ''}</div>
+          <div className="num" style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.15, letterSpacing: -1 }}>{money(price)}</div>
+          {q && (
+            <span className="num" style={{ fontSize: 13, fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: q.change >= 0 ? 'var(--up-bg)' : 'var(--down-bg)', color: q.change >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>
               {q.change >= 0 ? '▲' : '▼'} {pct(q.changePct, 2)} {quoteDay(q.time)}
             </span>
-            {facts.metrics && facts.metrics.ytdReturn != null && <span className="muted">ตั้งแต่ต้นปี {pct(facts.metrics.ytdReturn)}</span>}
-          </div>
-        )}
-        {status === 'in' && (
-          <span className="sticker" style={{ position: 'absolute', right: 18, top: 70, transform: 'rotate(6deg)', background: isAuto && a.levels && a.levels.trend === 'down' ? 'var(--yellow)' : undefined }}>
-            {isAuto && a.levels && a.levels.trend === 'down' ? <>ที่แนวรับ<br />แต่ขาลง</> : <>อยู่ใน<br />โซนแนวรับ!</>}
-          </span>
-        )}
-        {status === 'below' && (
-          <span className="sticker" style={{ position: 'absolute', right: 18, top: 70, transform: 'rotate(6deg)', background: '#ffb3a7' }}>หลุด<br />แนวรับ!</span>
-        )}
-        <p className="source" style={{ margin: '6px 0 0' }}>ราคา: Finnhub{quoteOld ? ' · ข้อมูลเก่ากว่า 4 วัน' : ''}</p>
-      </section>
-
-      <section className="card" style={{ margin: '16px 16px 0', padding: '14px 14px 12px' }}>
-        <PriceChart history={facts.history} source={facts.historySource} zone={a && a.zones ? a.zones.accumulate : null} levels={isAuto && a.levels ? a.levels : null} />
+          )}
+          {quoteOld && <p className="warn" style={{ margin: '6px 0 0' }}>ราคาเก่ากว่า 4 วัน</p>}
+        </div>
+        <Spark history={facts.history} />
       </section>
 
       {!a && (
@@ -254,40 +232,38 @@ export default async function StockPage({ params, searchParams }) {
       )}
 
       {a && (
-        <section id="verdict" className="section" style={{ marginTop: 10, borderRadius: 22, background: a.verdict === 'trap' || a.verdict === 'wait' ? 'var(--down-bg)' : a.verdict === 'opportunity' ? 'var(--lime)' : a.verdict === 'expensive' ? 'var(--yellow)' : 'var(--sky)', border: '2px solid var(--ink)', boxShadow: 'var(--shadow)', gap: 10 }}>
-          <div className="section-head">
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, background: 'var(--ink)', color: a.verdict === 'opportunity' ? 'var(--lime)' : '#fff', padding: '3px 10px', borderRadius: 999 }}>{isAuto ? 'วิเคราะห์อัตโนมัติ' : 'ความเห็นของฉัน'}</span>
-            {a.confidence && <span style={{ fontSize: 12, fontWeight: 500 }}>มั่นใจ {a.confidence}</span>}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ width: 52, height: 52, borderRadius: 26, background: 'var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-              {a.verdict === 'trap' || a.verdict === 'expensive' ? (
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff8a7a" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-              ) : (
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d4ff4f" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-              )}
+        <section id="verdict" className="section" style={{ marginTop: 16, padding: 16, borderRadius: 22, background: tone(a.verdict).soft, border: '2px solid var(--ink)', boxShadow: 'var(--shadow)', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+            <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 22, background: tone(a.verdict).bg, border: '2px solid var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 22, fontWeight: 800 }}>
+              {{ go: '✓', wait: '⏳', care: '!', calm: '–' }[toneKey(a.verdict)]}
             </span>
             <div>
-              <h2 style={{ margin: 0, fontSize: 28, fontWeight: 800, lineHeight: 1.1 }}>{a.verdictLabel}</h2>
-              {a.verdictSub && <span style={{ fontSize: 13, fontWeight: 500 }}>{a.verdictSub}</span>}
+              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>{a.verdictLabel}</h2>
+              {a.verdictSub && <span style={{ fontSize: 14, lineHeight: 1.5 }}>{a.verdictSub}</span>}
             </div>
           </div>
-          {isAuto && a.pending && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>⏳ ข้อมูลล่าสุดชี้ไปทาง “{a.pending.label}” จะเปลี่ยนเมื่อผลออกซ้ำครบ 2 วันทำการ</p>}
-          {a.summary && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, fontWeight: isAuto ? 600 : 400 }}>{a.summary}</p>}
-          {narrative && narrative.summary && (
-            <div style={{ background: 'rgba(255,255,255,0.6)', borderRadius: 14, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 11, fontWeight: 700 }}>AI สรุป · ตรวจตัวเลขกับข้อมูลจริงแล้ว</span>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{narrative.summary}</p>
-            </div>
+          {status && (
+            <span className="num" style={{ fontSize: 13, fontWeight: 600 }}>
+              {status === 'in' ? `อยู่ที่แนวรับ $${a.zones.accumulate.low}–${a.zones.accumulate.high}` : status === 'below' ? `หลุดแนวรับ $${a.zones.accumulate.low} แล้ว` : `แนวรับใกล้สุด $${a.zones.accumulate.low}–${a.zones.accumulate.high}`}
+              {isAuto && a.levels && a.levels.trend === 'down' ? ' · กราฟยังขาลง' : ''}
+            </span>
           )}
-          {isAuto && (!narrative || !narrative.v || narrative.v < 2) && stock && aiConfigured() && <NarrativeLoader ticker={ticker} />}
-          <span style={{ fontSize: 11, color: 'var(--ink-2)' }}>
-            {isAuto ? `คำนวณใหม่จากข้อมูลล่าสุด ${thTime(a.computedAt)} · อัพเดตเองทุกครั้งที่ข้อมูลเปลี่ยน` : `วิเคราะห์เมื่อ ${thDate(a.analyzedAt)}${a.analyzedPrice ? ` ที่ราคา ${money(a.analyzedPrice)}` : ''}`}
-          </span>
+          {isAuto && a.pending && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>⏳ ข้อมูลล่าสุดชี้ไปทาง “{a.pending.label}” จะเปลี่ยนเมื่อผลออกซ้ำครบ 2 วันทำการ</p>}
+          <details open={!isAuto}>
+            <summary style={{ fontSize: 14, fontWeight: 700, cursor: 'pointer', padding: '6px 0' }}>ทำไมถึงตัดสินแบบนี้</summary>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
+              {a.summary && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{a.summary}</p>}
+              {narrative && narrative.summary && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}><strong>AI สรุป:</strong> {narrative.summary}</p>}
+              {isAuto && (!narrative || !narrative.v || narrative.v < 2) && stock && aiConfigured() && <NarrativeLoader ticker={ticker} />}
+              <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>
+                {a.confidence ? `ความมั่นใจ ${a.confidence} · ` : ''}{isAuto ? `คำนวณจากข้อมูลล่าสุด ${thTime(a.computedAt)}` : `วิเคราะห์เมื่อ ${thDate(a.analyzedAt)}${a.analyzedPrice ? ` ที่ราคา ${money(a.analyzedPrice)}` : ''}`}
+              </span>
+            </div>
+          </details>
           {mine && auto && (
             <div style={{ display: 'flex', gap: 8 }}>
-              <Link href={`/stock/${ticker}`} className={'chip' + (view === 'auto' ? ' active' : '')} style={{ height: 34 }}>อัตโนมัติ</Link>
-              <Link href={`/stock/${ticker}?view=mine`} className={'chip' + (view === 'mine' ? ' active' : '')} style={{ height: 34 }}>บทวิเคราะห์ของฉัน</Link>
+              <Link href={`/stock/${ticker}`} className={'chip' + (view === 'auto' ? ' active' : '')}>อัตโนมัติ</Link>
+              <Link href={`/stock/${ticker}?view=mine`} className={'chip' + (view === 'mine' ? ' active' : '')}>บทวิเคราะห์ของฉัน</Link>
             </div>
           )}
         </section>
@@ -302,6 +278,10 @@ export default async function StockPage({ params, searchParams }) {
       <Terms />
           </>) },
           { k: 'chart', label: 'กราฟ', node: (<>
+      <section className="card" style={{ margin: '16px 16px 0', padding: '14px 14px 12px' }}>
+        <PriceChart history={facts.history} source={facts.historySource} zone={a && a.zones ? a.zones.accumulate : null} levels={isAuto && a.levels ? a.levels : null} />
+      </section>
+
       {facts.chart && <ChartAnalysis chart={facts.chart} />}
 
       {isAuto && (
@@ -311,8 +291,8 @@ export default async function StockPage({ params, searchParams }) {
             <span className="tag tag-fact">จากกราฟราคาจริง</span>
           </div>
           {a.zones && a.zones.accumulate ? (
-            <div className="sticker" style={{ textAlign: 'left', background: 'var(--lime)' }}>
-              โซนซื้อ ${a.zones.accumulate.low}–{a.zones.accumulate.high} ({a.zones.accumulate.strength})
+            <div className="sticker" style={{ textAlign: 'left', background: a.levels && a.levels.trend === 'down' ? 'var(--yellow)' : 'var(--sky)' }}>
+              โซนซื้อ (แนวรับ) ${a.zones.accumulate.low}–{a.zones.accumulate.high} ({a.zones.accumulate.strength})
               <div style={{ fontSize: 12, fontWeight: 500, marginTop: 4 }}>{a.zones.accumulate.note}</div>
             </div>
           ) : (
