@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db, dbConfigured } from '@/lib/db';
+import { PLAN_LABEL, isPlan } from '@/lib/plan';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +41,8 @@ export async function POST(req) {
     active: true,
   };
   try {
+    // One plan per stock: a new one replaces the old one.
+    if (isPlan(row.zone_label)) await db.update('sa_alerts', `ticker=eq.${encodeURIComponent(ticker)}&active=eq.true&zone_label=in.(${Object.values(PLAN_LABEL).map((l) => `"${encodeURIComponent(l)}"`).join(',')})`, { active: false });
     const rows = await db.insert('sa_alerts', [row]);
     return NextResponse.json({ ok: true, alert: rows[0] });
   } catch (e) {

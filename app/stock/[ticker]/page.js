@@ -1,7 +1,7 @@
 import { MomentumCard } from '@/components/Momentum';
 import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
-import PriceChart from '@/components/PriceChart';
+import TradeChart from '@/components/TradeChart';
 import ChartAnalysis from '@/components/ChartAnalysis';
 import ReversalCard from '@/components/ReversalCard';
 import ValueProof from '@/components/ValueProof';
@@ -299,9 +299,7 @@ export default async function StockPage({ params, searchParams }) {
       <Terms />
           </>) },
           { k: 'chart', label: 'กราฟ', node: (<>
-      <section className="card" style={{ margin: '16px 16px 0', padding: '14px 14px 12px' }}>
-        <PriceChart history={facts.history} source={facts.historySource} zone={a && a.zones ? a.zones.accumulate : null} levels={isAuto && a.levels ? a.levels : null} pattern={facts.chart && facts.chart.reversal ? facts.chart.reversal.pattern : null} />
-      </section>
+      <TradeChart ticker={ticker} history={facts.history} source={facts.historySource} price={price} levels={facts.levels} pattern={facts.chart && facts.chart.reversal ? facts.chart.reversal.pattern : null} earnings={facts.earnings && !facts.earnings.unconfirmed ? facts.earnings.date : null} />
 
       {facts.chart && facts.chart.reversal && <ReversalCard rev={facts.chart.reversal} />}
       {facts.chart && <ChartAnalysis chart={facts.chart} />}
@@ -332,11 +330,6 @@ export default async function StockPage({ params, searchParams }) {
             </div>
           )}
           {a.levels && <SupportLadder levels={a.levels} zone={a.zones && a.zones.accumulate} price={price} />}
-          {rr && (
-            <div style={{ background: 'var(--bg)', borderRadius: 14, padding: '10px 12px', fontSize: 13, lineHeight: 1.5 }}>
-              ซื้อ ${plan.entry} · ตัดขาดทุน ${plan.stop} ({plan.stopWhy}) · เป้า ${plan.target} ({plan.targetWhy}) = <b>Risk/Reward 1 : {rr.toFixed(1)}</b>
-            </div>
-          )}
           {a.zones && (a.zones.base || a.zones.bull) && (
             <div className="grid-2">
               {[['มูลค่าเหมาะสม (Base)', a.zones.base, 'var(--sky)'], ['ถ้าตลาดกลับมาชอบ (Bull)', a.zones.bull, 'var(--violet-soft)']].filter(([, z]) => z).map(([name, z, bg]) => (

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db, dbConfigured } from '@/lib/db';
 import { getQuote } from '@/lib/finnhub';
 import { notify } from '@/lib/notify';
+import { isPlan, planState } from '@/lib/plan';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -69,6 +70,9 @@ export async function GET(req) {
       lastSent: { ...lastSent },
     };
 
+    const plan = isPlan(a.zone_label) && a.notify_support && a.notify_target ? planState(a, p, prev) : null;
+    if (plan) Object.assign(state, { inZone: plan.inZone, belowSupport: plan.belowSupport, aboveTarget: plan.aboveTarget, entered: plan.entered });
+
     // A zone she typed in herself always alerts; the automatic one only when the verdict isn't expensive/trap.
     state.muted = state.inZone && auto && NOT_WORTH_IT.includes(auto.verdict) ? auto.verdictLabel : null;
     state.zoneOk = state.inZone && !state.muted;
@@ -79,7 +83,10 @@ export async function GET(req) {
 
     const triggers = [];
     const url = `/stock/${a.ticker}`;
-    if (state.zoneOk && (!prevZoneOk || (prev.quiet && !state.quiet))) {
+    if (plan) {
+      const exits = `ตัดขาดทุน ${fmt(a.notify_support)} · เป้า ${fmt(a.notify_target)}`;
+      if (plan.kind !== 'held' && plan.entered && !prev.entered && plan.inZone) triggers.push({ kind: 'zone', subject: `${a.ticker} ถึงจุดเข้าตามแผน`, text: `ราคา ${fmt(p)} · ${exits}${plan.kind === 'break' ? ' · แผนนี้รอให้ปิดเหนือก่อน ระหว่างวันอาจหลอก' : ''}` });
+    } else if (state.zoneOk && (!prevZoneOk || (prev.quiet && !state.quiet))) {
       triggers.push({
         kind: 'zone',
         key: state.quiet ? 'zoneQuiet' : 'zone',
@@ -88,12 +95,14 @@ export async function GET(req) {
         text: `ราคา ${fmt(p)} อยู่ใน${a.zone_label || 'โซนซื้อ'} ${fmt(a.zone_low)}–${fmt(a.zone_high)}${isAuto ? '' : ' ที่คุณตั้งไว้'}${auto ? ` · ${auto.verdictLabel}${auto.chart ? ` · ${auto.chart.label}` : ''}` : ''}${trends[a.ticker] === 'down' ? ' · ⚠️ ยังเป็นขาลง แนวรับเสี่ยงหลุด แบ่งไม้และตั้งจุดตัดขาดทุน' : ''}`,
       });
     }
-    if (state.belowSupport && !prev.belowSupport) {
+    if (state.belowSupport && !prev.belowSupport && plan) {
+      triggers.push({ kind: 'support', subject: `${a.ticker} ถึงจุดตัดขาดทุนตามแผน`, text: `ราคา ${fmt(p)} ต่ำกว่า ${fmt(a.notify_support)} ที่ตั้งไว้ · แผนนี้จบแล้ว` });
+    } else if (state.belowSupport && !prev.belowSupport) {
       const lvl = a.notify_support ? a.notify_support : a.zone_low;
       triggers.push({ kind: 'support', subject: `${a.ticker} หลุดแนวรับ ${fmt(lvl)}`, text: `ราคาตอนนี้ ${fmt(p)} — แนวรับไม่อยู่ ทบทวนแผนก่อนซื้อเพิ่ม` });
     }
     if (state.aboveTarget && !prev.aboveTarget) {
-      triggers.push({ kind: 'target', subject: `${a.ticker} ถึงเป้า ${fmt(a.notify_target)}`, text: `ราคาตอนนี้ ${fmt(p)} — พิจารณาขายทำกำไร` });
+      triggers.push({ kind: 'target', subject: `${a.ticker} ถึงเป้า ${fmt(a.notify_target)}`, text: plan ? `ราคา ${fmt(p)} ถึงเป้าตามแผน · แผนนี้จบแล้ว` : `ราคาตอนนี้ ${fmt(p)} — พิจารณาขายทำกำไร` });
     }
 
     const fired = [];
@@ -107,7 +116,7 @@ export async function GET(req) {
 
     const patch = { state, last_price: p, last_checked_at: new Date().toISOString() };
     if (a.zone_mode === 'auto') Object.assign(patch, { zone_low: a.zone_low, zone_high: a.zone_high });
-    if (a.frequency === 'once' && fired.includes('zone')) patch.active = false;
+    if (plan ? plan.belowSupport || plan.aboveTarget : a.frequency === 'once' && fired.includes('zone')) patch.active = false;
     await db.update('sa_alerts', `id=eq.${a.id}`, patch);
     results.push({ id: a.id, ticker: a.ticker, price: p, fired });
   }
