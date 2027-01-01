@@ -21,8 +21,7 @@ function Waits({ title, items, bg }) {
 
 // What the chart says, signal by signal, with how each one worked on this stock before.
 export default function ChartAnalysis({ chart }) {
-  const total = chart.up + chart.down;
-  const share = total ? Math.round((chart.up / total) * 100) : 50;
+  const count = (t) => chart.signals.filter((s) => s.tone === t).length;
   return (
     <section id="chart" className="card section">
       <div className="section-head">
@@ -32,12 +31,14 @@ export default function ChartAnalysis({ chart }) {
       <div className="sticker" style={{ textAlign: 'left', background: HEAD[chart.bias], fontSize: 17 }}>{chart.label}</div>
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700 }}>
-          <span style={{ color: 'var(--up-text)' }}>น้ำหนักฝั่งขึ้น {share}%</span>
-          <span style={{ color: 'var(--down-text)' }}>ฝั่งลง {100 - share}%</span>
+          <span style={{ color: 'var(--up-text)' }}>ฝั่งขึ้น {count('up')}</span>
+          <span className="muted">กลางๆ {count('flat')}</span>
+          <span style={{ color: 'var(--down-text)' }}>ฝั่งลง {count('down')}</span>
         </div>
         <div aria-hidden="true" style={{ display: 'flex', height: 12, marginTop: 4, borderRadius: 999, overflow: 'hidden', border: '1.5px solid var(--ink)' }}>
-          <span style={{ width: `${share}%`, background: '#12b76a' }} />
-          <span style={{ flex: 1, background: '#ff8a7a' }} />
+          <span style={{ flex: count('up'), background: '#12b76a' }} />
+          <span style={{ flex: count('flat'), background: '#dcd6ea' }} />
+          <span style={{ flex: count('down'), background: '#ff8a7a' }} />
         </div>
       </div>
       <div>
@@ -51,7 +52,7 @@ export default function ChartAnalysis({ chart }) {
                 <span style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--ink-2)' }}>{s.detail}</span>
                 {s.record && (
                   <span className="source">
-                    สถิติหุ้นตัวนี้ใน 2 ปี: เกิด {s.record.n} ครั้ง อีก 1 เดือนราคาขึ้น {s.record.up} ครั้ง เฉลี่ย {s.record.avg >= 0 ? '+' : '−'}{Math.abs(s.record.avg)}% (ซื้อวันไหนก็ได้ ขึ้น {s.record.baseUpPct}%){s.record.n < 5 ? ' · ตัวอย่างน้อย ใช้ดูคร่าวๆ' : ''}
+                    สถิติหุ้นตัวนี้ (ย้อนหลังไม่เกิน 2 ปี): เกิด {s.record.n} ครั้ง อีก 1 เดือนราคาขึ้น {s.record.up} ครั้ง เฉลี่ย {s.record.avg >= 0 ? '+' : '−'}{Math.abs(s.record.avg)}% (ซื้อวันไหนก็ได้ ขึ้น {s.record.baseUpPct}%){s.record.n < 5 ? ' · ตัวอย่างน้อย ใช้ดูคร่าวๆ' : ''}
                   </span>
                 )}
               </div>
@@ -61,7 +62,7 @@ export default function ChartAnalysis({ chart }) {
       </div>
       <Waits title="กราฟจะดีขึ้นถ้า" items={chart.better} bg="var(--up-bg)" />
       <Waits title="กราฟจะแย่ลงถ้า" items={chart.worse} bg="var(--down-bg)" />
-      <p className="source" style={{ margin: 0 }}>คำนวณจากวันที่ตลาดปิดแล้ว ถึง {thDate(chart.asOf)} · น้ำหนักคือสัดส่วนสัญญาณ ไม่ใช่โอกาสที่ราคาจะขึ้น · ใช้ดูจังหวะ ไม่ได้นับในคำตัดสินด้านบน</p>
+      <p className="source" style={{ margin: 0 }}>คำนวณจากวันที่ตลาดปิดแล้ว ถึง {thDate(chart.asOf)} · จำนวนสัญญาณไม่ใช่โอกาสที่ราคาจะขึ้น และแต่ละสัญญาณสำคัญไม่เท่ากัน · ใช้ดูจังหวะ ไม่ได้นับในคำตัดสินด้านบน</p>
     </section>
   );
 }
