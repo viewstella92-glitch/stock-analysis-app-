@@ -106,6 +106,7 @@ export default function AlertsClient({ options, initialTicker, price, startOpen 
 
       <section style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <h2 className="h3" style={{ margin: '0 4px' }}>แจ้งเตือนล่าสุด</h2>
+        {data.loading && <div className="story-skel" aria-hidden="true" style={{ height: 64, borderRadius: 18 }} />}
         {!data.loading && data.events.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>ยังไม่เคยแจ้งเตือน</p>}
         {(allEvents ? data.events : data.events.slice(0, SHORT)).map((e) => (
           <div key={e.id} className="card-flat" style={{ padding: '10px 14px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
@@ -121,7 +122,7 @@ export default function AlertsClient({ options, initialTicker, price, startOpen 
 
       <section style={{ padding: '26px 16px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="section-head" style={{ margin: '0 4px' }}>
-          <h2 className="h3">กำลังเฝ้า {data.alerts.filter((a) => a.active).length} ตัว</h2>
+          <h2 className="h3">{data.loading ? 'กำลังโหลด…' : `กำลังเฝ้า ${new Set(data.alerts.filter((a) => a.active).map((a) => a.ticker)).size} ตัว`}</h2>
           <span className="muted" style={{ fontSize: 12 }}>เช็คทุก 10 นาที ช่วงตลาดเปิด</span>
         </div>
         {data.error && <p className="warn" style={{ margin: 0 }}>{data.error}</p>}
