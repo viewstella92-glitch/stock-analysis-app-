@@ -2,57 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { quoteDay } from '@/lib/format';
-import { tone } from '@/lib/tone';
+import { GROUPS } from '@/lib/answer';
 
 function fmtPrice(v) {
-  return v === null || v === undefined ? '—' : '$' + v.toFixed(2);
-}
-function fmtPct(v, time) {
-  if (v === null || v === undefined) return '';
-  return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '% ' + quoteDay(time);
+  return v === null || v === undefined ? '—' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: v >= 1000 ? 0 : 2, maximumFractionDigits: v >= 1000 ? 0 : 2 });
 }
 
-// The business at a glance: five years of sales, how fast they grow now, and what is left as profit.
-function Glance({ g }) {
-  const bars = (g && g.sales) || [];
-  const top = Math.max(...bars.map(([, v]) => v), 1);
-  const t = [g && g.g !== null ? `ยอดขาย ${g.g >= 0 ? '+' : '−'}${Math.abs(g.g).toFixed(0)}%` : null, g && g.margin !== null ? (g.margin < 0 ? 'ยังขาดทุน' : `กำไร ${g.margin.toFixed(0)}% ของยอดขาย`) : null].filter(Boolean);
-  return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, minHeight: 26 }}>
-      <span className="num" style={{ fontSize: 13, fontWeight: 600, color: t.length ? 'var(--ink-2)' : 'var(--muted)' }}>{t.join(' · ') || 'งบไตรมาสล่าสุดยังไม่ครบ'}</span>
-      {bars.length > 1 && <span role="img" aria-label={`ยอดขายรายปี ${bars[0][0]} ถึง ${bars[bars.length - 1][0]}`} style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 26, flex: 'none' }}>{bars.map(([y, v]) => <i key={y} style={{ width: 8, height: Math.max(2, (v / top) * 26), borderRadius: '3px 3px 0 0', background: 'var(--violet)' }} />)}</span>}
-    </div>
-  );
-}
-
-const FIRST = 6; // cards shown before "ดูทั้งหมด"
-
-const SEEN_VERDICT = 'sa_verdict_seen';
-
-export default function WatchlistClient({ items, canAdd }) {
-  // Flip animation plays once per verdict change on this device.
-  const [flip, setFlip] = useState({});
-  useEffect(() => {
-    let seen = {};
-    try {
-      seen = JSON.parse(localStorage.getItem(SEEN_VERDICT) || '{}');
-    } catch {}
-    const f = {};
-    for (const i of items) {
-      if (i.verdictChange && seen[i.ticker] !== i.verdictChange.at) {
-        f[i.ticker] = true;
-        seen[i.ticker] = i.verdictChange.at;
-      }
-    }
-    setFlip(f);
-    try {
-      localStorage.setItem(SEEN_VERDICT, JSON.stringify(seen));
-    } catch {}
-  }, [items]);
-
-  const [filter, setFilter] = useState('all');
-  const [all, setAll] = useState(false);
+export default function WatchlistClient({ items, canAdd, note }) {
+  const [find, setFind] = useState(items.length === 0);
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState('');
@@ -81,23 +38,6 @@ export default function WatchlistClient({ items, canAdd }) {
     return () => clearTimeout(t);
   }, [q, canAdd]);
 
-  const k = (i) => (i.hold ? i.hold.k : 'none');
-  const TESTS = { all: () => true, good: (i) => k(i) === 'good', warn: (i) => k(i) === 'warn', bad: (i) => k(i) === 'bad', none: (i) => k(i) === 'none' };
-  const filters = [
-    { k: 'all', label: 'ทั้งหมด' },
-    { k: 'good', label: 'ธุรกิจดี' },
-    { k: 'warn', label: 'มีข้อกังวล' },
-    { k: 'bad', label: 'ไม่เข้าเกณฑ์' },
-    { k: 'none', label: 'งบไม่พอ' },
-  ].map((f) => ({ ...f, n: items.filter(TESTS[f.k]).length }));
-  const shown = items.filter((i) => {
-    if (q && !i.ticker.includes(q.toUpperCase()) && !(i.name || '').toUpperCase().includes(q.toUpperCase())) return false;
-    return TESTS[filter](i);
-  });
-
-  const folded = !all && filter === 'all' && !q && shown.length > FIRST + 1;
-  const cards = folded ? shown.slice(0, FIRST) : shown;
-
   async function add(e, symbol) {
     if (e) e.preventDefault();
     // Enter key: a ticker-looking entry is used as typed; a company name ("apple") takes the top suggestion.
@@ -125,11 +65,16 @@ export default function WatchlistClient({ items, canAdd }) {
 
   return (
     <>
-      <div style={{ padding: '14px 16px 0', position: 'relative', zIndex: 5 }}>
+      <header style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, padding: '24px 16px 0' }}>
+        <div><h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, lineHeight: 1.25 }}>หุ้นของเรา</h1><p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>{note}</p></div>
+        <button type="button" className="icon-btn" style={{ flex: 'none', fontSize: 24, fontWeight: 700 }} aria-expanded={find} aria-label={find ? 'ปิดช่องเพิ่มหุ้น' : 'ค้นหาหรือเพิ่มหุ้น'} onClick={() => { setFind(!find); setQ(''); setMsg(''); }}>{find ? '×' : '+'}</button>
+      </header>
+      {find && <div style={{ padding: '14px 16px 0', position: 'relative', zIndex: 5 }}>
         <form onSubmit={add} style={{ display: 'flex', gap: 8 }}>
           <label htmlFor="q" className="sr-only">ค้นหาหรือเพิ่มหุ้น</label>
           <input
             id="q"
+            autoFocus={items.length > 0}
             className="input"
             placeholder="พิมพ์ชื่อหุ้นหรือบริษัท เช่น NVDA, Apple"
             value={q}
@@ -175,36 +120,28 @@ export default function WatchlistClient({ items, canAdd }) {
             })}
           </ul>
         )}
-      </div>
+      </div>}
       {adding && <p className="source" style={{ margin: '8px 16px 0', fontSize: 13 }}>กำลังเพิ่ม {adding} และวิเคราะห์ให้อัตโนมัติ (ประมาณ 5–10 วินาที)…</p>}
       {msg && <p className="warn" style={{ margin: '8px 16px 0' }}>{msg}</p>}
 
-      <div style={{ display: 'flex', gap: 8, padding: '12px 16px', overflowX: 'auto' }}>
-        {filters.map((f) => (
-          <button key={f.k} className={'chip' + (filter === f.k ? ' active' : '')} aria-pressed={filter === f.k} onClick={() => setFilter(f.k)}>
-            {f.label} {f.n}
-          </button>
-        ))}
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 16px' }}>
-        {shown.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>ยังไม่มีหุ้นในหมวดนี้</p>}
-        {cards.map((s) => (
-          <Link key={s.ticker} href={`/stock/${s.ticker}`} className="card-flat" style={{ textDecoration: 'none', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-              <strong style={{ fontSize: 17 }}>{s.ticker}</strong>
-              <span className="muted" style={{ flex: 1, minWidth: 0, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</span>
-              <span className="num" style={{ fontSize: 17, fontWeight: 700 }}>{fmtPrice(s.price)}</span>
+      {items.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>พิมพ์ชื่อหุ้นตัวแรกที่อยากติดตามได้เลย</p>}
+      {GROUPS.map((g) => {
+        const list = items.filter((i) => i.answer.k === g.k);
+        return list.length > 0 && (
+          <section key={g.k} aria-label={g.name} style={{ padding: '18px 16px 0' }}>
+            <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 8px', fontSize: 17, fontWeight: 800 }}><span aria-hidden="true" style={{ width: 15, height: 15, borderRadius: 8, border: '2px solid var(--ink)', background: g.color }} />{g.name}</h2>
+            <div className="card-flat" style={{ borderRadius: 20, overflow: 'hidden' }}>
+              {list.map((s, n) => (
+                <Link key={s.ticker} href={`/stock/${s.ticker}`} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 50, padding: '10px 14px', textDecoration: 'none', borderTop: n ? '1px solid #e9e5f5' : 'none' }}>
+                  <strong style={{ width: 58, flex: 'none', fontSize: 17 }}>{s.ticker}</strong>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.4 }}>{s.answer.why}</span>
+                  <span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{fmtPrice(s.price)}</span>
+                </Link>
+              ))}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <span className={'tag' + (flip[s.ticker] ? ' flip-in' : '')} style={{ fontSize: 12, fontWeight: 700, padding: '3px 10px', background: tone(s.look).bg }}>{s.label || 'ยังไม่มีบทวิเคราะห์'}</span>
-              <span className="num" style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: s.changePct >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{fmtPct(s.changePct, s.quoteTime)}</span>
-            </div>
-            <Glance g={s.glance} />
-          </Link>
-        ))}
-        {folded && <button type="button" className="btn-ghost" onClick={() => setAll(true)}>ดูทั้งหมด {shown.length} ตัว</button>}
-      </div>
+          </section>
+        );
+      })}
     </>
   );
 }

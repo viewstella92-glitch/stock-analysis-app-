@@ -3,9 +3,9 @@ import Link from 'next/link';
 export default function BottomNav({ active }) {
   const items = [
     { key: 'stocks', href: '/', label: 'หุ้น' },
+    { key: 'explore', href: '/explore', label: 'สำรวจ' },
     { key: 'alerts', href: '/alerts', label: 'แจ้งเตือน' },
-    { key: 'score', href: '/score', label: 'ความแม่น' },
-    { key: 'settings', href: '/settings', label: 'ตั้งค่า' },
+        { key: 'settings', href: '/settings', label: 'ตั้งค่า' },
   ];
   return (
     <nav className="bottom-nav" aria-label="เมนูหลัก">

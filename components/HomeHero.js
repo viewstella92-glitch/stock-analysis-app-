@@ -1,14 +1,12 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
 import Bull from './Bull';
-import { tone } from '@/lib/tone';
 
 const CHEERS = ['อดทนคือกุญแจ 🔑', 'เข้าใจก่อน ค่อยซื้อ 📚', 'บูลเฝ้าราคาให้อยู่นะ 👀', 'ไม่รีบ ไม่พลาด 😎'];
 
-// Greeting at the top of the home screen.
-export default function HomeHero({ hello, today, count }) {
-  const [line, setLine] = useState(today.length ? `มี ${today.length} ตัวที่มีเรื่องใหม่` : count ? 'วันนี้ไม่มีอะไรด่วน พักได้เลย' : 'เพิ่มหุ้นตัวแรกที่อยากติดตามได้เลย');
+// Greeting at the top of the explore screen.
+export default function HomeHero({ hello }) {
+  const [line, setLine] = useState('วันนี้อยากดูอะไรดี');
   const [jump, setJump] = useState(0);
   function poke() {
     setJump((j) => j + 1);
@@ -27,21 +25,3 @@ export default function HomeHero({ hello, today, count }) {
   );
 }
 
-// Which of her stocks deserve a look today, and why.
-export function TodayList({ today }) {
-  if (!today.length) return null;
-  return (
-        <section className="card" aria-label="วันนี้ควรดู" style={{ margin: '12px 16px 0', overflow: 'hidden' }}>
-          {today.map((i, k) => (
-            <Link key={i.ticker} href={`/stock/${i.ticker}`} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', textDecoration: 'none', borderTop: k ? '1px dashed var(--dash)' : 'none' }}>
-              <span aria-hidden="true" style={{ width: 12, height: 40, flex: 'none', borderRadius: 6, border: '2px solid var(--ink)', background: tone(i.look).bg }} />
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <strong style={{ fontSize: 17 }}>{i.ticker}</strong> <span className="muted" style={{ fontSize: 13 }}>{i.label}</span>
-                <span style={{ display: 'block', fontSize: 14, lineHeight: 1.45 }}>{i.focus.why}</span>
-              </span>
-              <span aria-hidden="true" style={{ fontSize: 20 }}>›</span>
-            </Link>
-          ))}
-        </section>
-  );
-}

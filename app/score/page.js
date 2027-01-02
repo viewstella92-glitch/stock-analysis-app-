@@ -109,7 +109,7 @@ export default async function ScorePage() {
         </section>
       )}
       <p className="source" style={{ margin: '12px 20px 0' }}>ผลในอดีตไม่รับประกันอนาคต · ข้อมูลเพื่อประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
-      <BottomNav active="score" />
+      <BottomNav active="explore" />
     </main>
   );
 }

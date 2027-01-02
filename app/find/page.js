@@ -15,7 +15,7 @@ export default async function FindPage() {
       </header>
       <Finds mine={mine} />
       <p className="source" style={{ margin: '16px 20px 0' }}>ข้อมูลเพื่อประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
-      <BottomNav active="stocks" />
+      <BottomNav active="explore" />
     </main>
   );
 }

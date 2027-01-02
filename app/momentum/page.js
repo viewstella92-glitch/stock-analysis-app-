@@ -15,7 +15,7 @@ export default function MomentumPage() {
       <MomentumProof />
       <MomentumToday />
       <p className="source" style={{ margin: '16px 20px 0' }}>ผลในอดีตไม่รับประกันอนาคต · ข้อมูลเพื่อประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
-      <BottomNav active="stocks" />
+      <BottomNav active="explore" />
     </main>
   );
 }

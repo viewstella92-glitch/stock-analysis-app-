@@ -3,6 +3,10 @@ import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import LongChart from '@/components/LongChart';
 import HoldCard from '@/components/HoldCard';
+import AnswerCard from '@/components/AnswerCard';
+import More from '@/components/More';
+import { answer } from '@/lib/answer';
+import { daysUntil } from '@/lib/home';
 import BusinessStory from '@/components/BusinessStory';
 import ReviewCard from '@/components/ReviewCard';
 import FearCard from '@/components/FearCard';
@@ -15,13 +19,12 @@ import { businessSigns, HOLD_TONE } from '@/lib/hold';
 import ChartAnalysis from '@/components/ChartAnalysis';
 import ReversalCard from '@/components/ReversalCard';
 import ValueProof from '@/components/ValueProof';
-import { DecisionCard, HealthCard, ImpliedCard } from '@/components/Decision';
+import { HealthCard, ImpliedCard } from '@/components/Decision';
 import { businessHealth } from '@/lib/business';
-import { decide } from '@/lib/decision';
 import StockTabs from '@/components/StockTabs';
-import { CompanyCard, PlainCard, BeforeBuying, Terms } from '@/components/Understand';
+import { CompanyCard, PlainCard, Terms } from '@/components/Understand';
 import { getCompany, companyIsOld } from '@/lib/company';
-import { plainNumbers, beforeBuying } from '@/lib/plain';
+import { plainNumbers } from '@/lib/plain';
 import { getStock } from '@/lib/stocks';
 import { getStockFacts } from '@/lib/facts';
 import { getMetrics } from '@/lib/finnhub';
@@ -205,8 +208,10 @@ export default async function StockPage({ params, searchParams }) {
   const implied = impliedFor(facts, auto);
   const signs = businessSigns(s, health, facts.profile && facts.profile.industry);
   const review = reviewQuarter(s, signs, facts.earningsHistory);
-  const decision = decide({ facts, auto, health, implied, company });
 
+  const ans = isAuto ? answer(ticker, a, price) : null;
+  const upcoming = isAuto && a.basis && a.basis.nextEarnings;
+  const nextDay = upcoming && daysUntil(upcoming) >= 0 ? upcoming : null;
   const hold = isAuto ? a.hold : null;
   const topKey = hold ? HOLD_TONE[hold.k] : a && a.verdict;
   const quoteOld = q && q.time && Date.now() - new Date(q.time).getTime() > 4 * 86400000;
@@ -226,20 +231,17 @@ export default async function StockPage({ params, searchParams }) {
         <StockMenu ticker={ticker} canRemove={Boolean(stock && !stock.fallback)} />
       </header>
 
-      <section style={{ padding: '12px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
+      <section style={{ padding: '10px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.2 }}>{ticker}</h1>
-          <div className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{(facts.profile && facts.profile.name) || (stock && stock.name) || ''}{facts.profile && facts.profile.exchange ? ` · ${exchangeLabel(facts.profile.exchange)}` : ''}</div>
-          <div className="num" style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.15, letterSpacing: -1 }}>{money(price)}</div>
-          {q && (
-            <span className="num" style={{ fontSize: 13, fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: q.change >= 0 ? 'var(--up-bg)' : 'var(--down-bg)', color: q.change >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>
-              {q.change >= 0 ? '▲' : '▼'} {pct(q.changePct, 2)} {quoteDay(q.time)}
-            </span>
-          )}
-          {quoteOld && <p className="warn" style={{ margin: '6px 0 0' }}>ราคาเก่ากว่า 4 วัน</p>}
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, lineHeight: 1.2 }}>{ticker}</h1>
+          <div className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{(facts.profile && facts.profile.name) || (stock && stock.name) || ''}</div>
         </div>
-        <Spark history={facts.history} />
+        <div className="num" style={{ flex: 'none', textAlign: 'right' }}>
+          <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.2 }}>{money(price)}</div>
+          {q && <div style={{ fontSize: 13, fontWeight: 600, color: q.change >= 0 ? 'var(--up-text)' : 'var(--down-text)' }}>{pct(q.changePct, 2)} {quoteDay(q.time)}</div>}
+        </div>
       </section>
+      {quoteOld && <p className="warn" style={{ margin: '8px 16px 0' }}>ราคาเก่ากว่า 4 วัน</p>}
 
       {!a && (
         <section className="card section">
@@ -255,7 +257,9 @@ export default async function StockPage({ params, searchParams }) {
         </div>
       )}
 
-      {a && (
+      {isAuto && <AnswerCard ticker={ticker} data={ans} next={nextDay} />}
+
+      {a && !isAuto && (
         <section id="verdict" className="section" style={{ marginTop: 16, padding: 16, borderRadius: 22, background: tone(topKey).soft, border: '2px solid var(--ink)', boxShadow: 'var(--shadow)', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
             <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 22, background: tone(topKey).bg, border: '2px solid var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 22, fontWeight: 800 }}>
@@ -291,6 +295,7 @@ export default async function StockPage({ params, searchParams }) {
         </section>
       )}
 
+      <More open={!isAuto}>
       <StockTabs
         tabs={[
           { k: 'sum', label: 'สรุป', node: (<>
@@ -301,8 +306,14 @@ export default async function StockPage({ params, searchParams }) {
           <span><strong style={{ fontSize: 16 }}>งบล่าสุด: ดีขึ้น {review.up} แย่ลง {review.down}</strong><br />{review.verdict}</span><span aria-hidden="true" style={{ fontSize: 20 }}>›</span>
         </a>
       )}
-      <DecisionCard data={decision} />
-      <BeforeBuying data={beforeBuying(facts, auto)} />
+      {isAuto && (
+        <section className="card section" style={{ gap: 8 }}>
+          <h2 className="h3">กราฟและสรุปจาก AI</h2>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}><strong>กราฟ:</strong> {a.verdictLabel} · {a.verdictSub}</p>
+          {narrative && narrative.summary && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}><strong>AI สรุป:</strong> {narrative.summary}</p>}
+          {(!narrative || !narrative.v || narrative.v < 2) && stock && aiConfigured() && <NarrativeLoader ticker={ticker} />}
+        </section>
+      )}
           </>) },
           { k: 'know', label: 'ธุรกิจ', node: (<>
       <CompanyCard ticker={ticker} company={company} old={companyIsOld(company)} />
@@ -612,6 +623,7 @@ export default async function StockPage({ params, searchParams }) {
           </>) },
         ]}
       />
+      </More>
       <p className="source" style={{ margin: '12px 20px 0' }}>ข้อมูลเพื่อประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
       <BottomNav active="stocks" />
     </main>
