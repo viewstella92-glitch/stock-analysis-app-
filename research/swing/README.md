@@ -20,3 +20,7 @@ Good businesses only; survivors only, so flattering. `big.mjs`, `hold6.mjs`, rul
 - Selling at a fair value from past P/E did not help (`exit.mjs`), so it is not used.
 - Held 6 months to 6 years (28 stocks, entries 2013-2020): sell when the business is weak and the chart is tired, or weak two years in a row: 85% made 10%+, median +92%, worst tenth about 0%. Entries from 2017: 79%, worst tenth -21%.
 - In the app "weak" = sales down two quarters in a row year on year, or margin 3+ points thinner than a year ago; two full years of falling sales also counts. That is close to the tested yearly rule, not identical.
+
+## One yardstick per type of business (`goingOn` in `lib/swing.js`)
+Tested (`hold7.mjs`): not counting a thinner margin as weakness while sales grow 15%+ gave the same result as counting it (median +99% vs +92%, 85% made 10%+ in both). After such a year the median gain was 17% a year, 11% after other weaknesses, but that is only 8 stocks.
+Not tested, judgement only: the rules for cyclical, loss-making and financial companies.

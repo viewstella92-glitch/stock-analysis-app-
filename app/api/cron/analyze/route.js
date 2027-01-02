@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { db, dbConfigured } from '@/lib/db';
 import { analyzeStock } from '@/lib/analyze';
 import { needsNewNarrative } from '@/lib/auto';
+import { TYPES } from '@/lib/swing';
 import { notify } from '@/lib/notify';
 import { tradingDay } from '@/lib/stability';
 import { refreshCompany, companyIsOld } from '@/lib/company';
@@ -60,7 +61,7 @@ export async function GET(req) {
         const told = await db.select('sa_alert_events', `select=id&kind=eq.exit&ticker=eq.${encodeURIComponent(row.ticker)}&created_at=gte.${since}&limit=1`).catch(() => []);
         if (!told.length) {
           const subject = `${row.ticker}: เริ่มไปต่อไม่ได้`;
-          const text = `${auto.exit.twice ? 'ยอดขายลดลง 2 ปีติด' : 'งบแย่ลงและกราฟหมดแรงพร้อมกัน'} · เข้าเงื่อนไขขาย ลองเปิดดูก่อนตัดสินใจ`;
+          const text = `${(TYPES[auto.exit.type] || TYPES.steady).when} · เข้าเงื่อนไขขาย ลองเปิดดูก่อนตัดสินใจ`;
           const sent = await notify(['app', 'push'], subject, text, `/stock/${row.ticker}`);
           await db.insert('sa_alert_events', [{ ticker: row.ticker, kind: 'exit', price: auto.analyzedPrice, message: `${subject} · ${text}`, channels: sent }]);
         }

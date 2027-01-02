@@ -1,6 +1,7 @@
 'use client';
 import { GROUPS } from '@/lib/answer';
 import { thDate } from '@/lib/format';
+import { TYPES } from '@/lib/swing';
 
 const BG = { go: 'var(--lime)', wait: 'var(--yellow)', care: '#ffb3a7', calm: '#edeaf5' };
 
@@ -35,15 +36,16 @@ const ALL = { keep: 'ถือต่อ', watch: 'เฝ้าดูใกล้
 // For someone who already owns it: is the business still good, and is the price still going?
 function Holding({ exit, pass, biz }) {
   if (!exit) return null;
+  const type = TYPES[exit.type] || TYPES.steady;
   const rows = [
-    ['งบ', biz, exit.k === 'none' ? ['ยังไม่รู้', BG.calm] : exit.weak ? ['แย่ลง', BG.care] : pass ? ['ยังดี', BG.go] : ['มีข้อกังวล', BG.wait]],
+    [`งบ${type.name ? ` · ${type.name}` : ''}`, exit.type === 'cycle' && exit.note && exit.note.length ? exit.note : [biz].concat(exit.note || []), exit.k === 'none' ? ['ยังไม่รู้', BG.calm] : exit.weak ? ['แย่ลง', BG.care] : pass && exit.k === 'keep' ? ['ยังดี', BG.go] : ['ต้องดู', BG.wait]],
     ['กราฟ', exit.below == null ? 'ราคาย้อนหลังยังไม่ถึง 200 วัน' : exit.below === 0 ? 'ราคาสูงกว่าค่าเฉลี่ย 200 วัน' : `ต่ำกว่าค่าเฉลี่ย 200 วัน มา ${exit.below >= 250 ? 'เกินปี' : `${exit.below} วันทำการ`}`, exit.below == null ? ['ยังไม่รู้', BG.calm] : exit.tired ? ['หมดแรง', BG.wait] : exit.below ? ['เริ่มอ่อน', BG.wait] : ['แข็งแรง', BG.go]],
   ];
   return (
     <section aria-label="ถ้าถืออยู่">
       <h2 style={{ margin: '16px 20px 6px', fontSize: 17, fontWeight: 800 }}>ถ้าถืออยู่: {ALL[exit.k === 'keep' && !pass ? 'watch' : exit.k]}</h2>
       <div className="card-flat" style={{ margin: '0 16px', borderRadius: 20, overflow: 'hidden' }}>
-        {rows.map(([q, text, [t, c]], n) => <div key={q} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', borderTop: n ? '1px solid #e9e5f5' : 'none' }}><div style={{ flex: 1, minWidth: 0 }}><strong style={{ fontSize: 15 }}>{q}</strong><div className="num" style={{ fontSize: 14, lineHeight: 1.45 }}>{text}</div></div><Pill t={t} c={c} /></div>)}
+        {rows.map(([q, text, [t, c]], n) => <div key={q} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', borderTop: n ? '1px solid #e9e5f5' : 'none' }}><div style={{ flex: 1, minWidth: 0 }}><strong style={{ fontSize: 15 }}>{q}</strong><div className="num" style={{ fontSize: 14, lineHeight: 1.45 }}>{[].concat(text).filter(Boolean).map((x) => <div key={x}>{x}</div>)}</div></div><Pill t={t} c={c} /></div>)}
       </div>
     </section>
   );
@@ -71,8 +73,8 @@ export default function AnswerCard({ ticker, data, next, price, closes, years })
       )}
       <Holding exit={exit} pass={pass} biz={biz} />
       <p style={{ margin: '12px 20px 0', fontSize: 14, lineHeight: 1.55 }}>
-        <strong>ขายเมื่อ</strong> งบแย่ลงและกราฟหมดแรงพร้อมกัน หรือยอดขายลด 2 ปีติด
-        {pass && <><br /><strong>ในอดีต</strong> ถือแบบนี้ได้กำไรเกิน 10% ราว 8 ใน 10 ครั้ง</>}
+        <strong>ขายเมื่อ</strong> {(TYPES[exit && exit.type] || TYPES.steady).when}
+        {pass && exit && ['steady', 'fast'].includes(exit.type) && <><br /><strong>ในอดีต</strong> ถือแบบนี้ได้กำไรเกิน 10% ราว 8 ใน 10 ครั้ง</>}
         {(next || data.next) && <><br /><strong>{next ? `งบออก ${thDate(next, { year: false })}` : 'งบรอบหน้า'}</strong> {data.next || 'ดูงบก่อนค่อยซื้อเพิ่ม'}</>}
       </p>
     </>
