@@ -2,13 +2,15 @@ import { NextResponse } from 'next/server';
 import { db, dbConfigured } from '@/lib/db';
 import { getQuote } from '@/lib/finnhub';
 import { notify } from '@/lib/notify';
+import { answer } from '@/lib/answer';
+import { stageOf } from '@/lib/swing';
+import { thDate } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 // The same alert for the same stock: buy zone / target at most once a week, broken support (risk) once a day.
-const COOLDOWN_MS = { zone: 7 * 86400000, target: 7 * 86400000, support: 86400000 };
-const NOT_WORTH_IT = ['expensive', 'trap']; // in the zone, but the app itself thinks it's a bad buy
+const COOLDOWN_MS = { zone: 7 * 86400000, add: 7 * 86400000, target: 7 * 86400000, support: 86400000 };
 
 function authorized(req) {
   const secret = process.env.CRON_SECRET;
@@ -57,6 +59,10 @@ export async function GET(req) {
       a.zone_low = autoZones[a.ticker] ? autoZones[a.ticker].low : 0;
       a.zone_high = autoZones[a.ticker] ? autoZones[a.ticker].high : 0;
     }
+    // The plan the stock page shows: buy near the support, add at the next one, sell at the resistance.
+    const plan = (auto && auto.swing) || null;
+    const pass = auto ? answer(a.ticker, auto, p).pass : true;
+    if (plan && plan.buy) { a.zone_low = plan.low; a.zone_high = plan.high; }
     const hasZone = Number(a.zone_high) > 0;
     const prev = a.state || {};
     const lastSent = prev.lastSent || {};
@@ -66,28 +72,29 @@ export async function GET(req) {
       inZone: hasZone && p >= Number(a.zone_low) && p <= Number(a.zone_high),
       belowSupport: a.notify_support ? p <= Number(a.notify_support) : isAuto && hasZone ? p < Number(a.zone_low) : false,
       aboveTarget: a.notify_target ? p >= Number(a.notify_target) : false,
+      atAdd: Boolean(plan && stageOf(plan, p) === 'add' && p <= plan.add * 1.005),
+      atSell: Boolean(plan && plan.sell && p >= plan.sell),
       lastSent: { ...lastSent },
     };
 
-    // A zone she typed in herself always alerts; the automatic one only when the verdict isn't expensive/trap.
-    state.muted = state.inZone && auto && NOT_WORTH_IT.includes(auto.verdict) ? auto.verdictLabel : null;
+    // A zone she typed in herself always alerts; buy and add only while the business passes. Selling prices alert for every stock.
+    state.muted = (state.inZone || state.atAdd) && !pass ? 'พื้นฐานยังไม่ผ่าน' : null;
     state.zoneOk = state.inZone && !state.muted;
+    state.addOk = state.atAdd && !state.muted;
     const prevZoneOk = prev.zoneOk === undefined ? prev.inZone : prev.zoneOk;
-
-    // Entering the zone in a downtrend did no better than a random day in the 2-year replay (/score): app only, no push.
-    state.quiet = Boolean(isAuto && state.zoneOk && trends[a.ticker] === 'down');
+    const soon = auto && auto.basis && auto.basis.nextEarnings;
+    const days = soon ? (new Date(soon).getTime() - now) / 86400000 : null;
+    const notes = `${trends[a.ticker] === 'down' ? ' · กราฟยังเป็นขาลง' : ''}${days !== null && days > -1 && days < 21 ? ` · งบออก ${thDate(soon, { year: false })} ดูงบก่อน` : ''}`;
 
     const triggers = [];
     const url = `/stock/${a.ticker}`;
-    if (state.zoneOk && (!prevZoneOk || (prev.quiet && !state.quiet))) {
-      triggers.push({
-        kind: 'zone',
-        key: state.quiet ? 'zoneQuiet' : 'zone',
-        quiet: state.quiet,
-        subject: `${a.ticker} เข้าโซนซื้อแล้ว`,
-        text: `ราคา ${fmt(p)} อยู่ใน${a.zone_label || 'โซนซื้อ'} ${fmt(a.zone_low)}–${fmt(a.zone_high)}${isAuto ? '' : ' ที่คุณตั้งไว้'}${auto ? ` · ${auto.verdictLabel}${auto.chart ? ` · ${auto.chart.label}` : ''}` : ''}${trends[a.ticker] === 'down' ? ' · ยังเป็นขาลง แนวรับหลุดง่ายกว่าปกติ' : ''}`,
-      });
+    if (state.zoneOk && !prevZoneOk) {
+      triggers.push(plan
+        ? { kind: 'zone', subject: `${a.ticker} ถึงจุดซื้อ`, text: `ราคา ${fmt(p)} อยู่แถวแนวรับ ${fmt(a.zone_low)}–${fmt(a.zone_high)}${plan.sell ? ` · จุดขาย ${fmt(plan.sell)}` : ''}${notes}` }
+        : { kind: 'zone', subject: `${a.ticker} เข้าโซนซื้อแล้ว`, text: `ราคา ${fmt(p)} อยู่ใน${a.zone_label || 'โซนซื้อ'} ${fmt(a.zone_low)}–${fmt(a.zone_high)}${isAuto ? '' : ' ที่คุณตั้งไว้'}` });
     }
+    if (state.addOk && !prev.addOk) triggers.push({ kind: 'add', subject: `${a.ticker} ถึงจุดถัว`, text: `ราคา ${fmt(p)} ใกล้แนวรับถัดไป ${fmt(plan.add)} · ถัวเฉพาะเมื่องบยังดี${notes}` });
+    if (state.atSell && !prev.atSell) triggers.push({ kind: 'target', key: 'sell', subject: `${a.ticker} ถึงจุดขายทำกำไร`, text: `ราคา ${fmt(p)} ถึงแนวต้าน ${fmt(plan.sell)} · ถ้าถืออยู่ ดูว่าจะขายไหม` });
     if (state.belowSupport && !prev.belowSupport) {
       const lvl = a.notify_support ? a.notify_support : a.zone_low;
       // A falling price alone is no reason to act on a long-term holding: automatic ones stay in the app.

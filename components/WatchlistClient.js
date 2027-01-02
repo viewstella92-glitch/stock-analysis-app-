@@ -8,6 +8,24 @@ function fmtPrice(v) {
   return v === null || v === undefined ? '—' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: v >= 1000 ? 0 : 2, maximumFractionDigits: v >= 1000 ? 0 : 2 });
 }
 
+const lv = (v) => '$' + v.toLocaleString('en-US', { maximumFractionDigits: v >= 20 ? 0 : 2 });
+const gap = (to, from) => { const x = (to / from - 1) * 100; return `${x < 0 ? '−' : '+'}${Math.abs(x).toFixed(0)}%`; };
+
+// Good businesses show the plan (buy, sell, how far); the rest show why not.
+function Row({ s }) {
+  const { k, stage, plan: p, why } = s.answer;
+  const text = { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.45 };
+  if (k === 'care' || !p || !s.price || (stage === 'none' && !p.sell)) return <><span style={text}>{k === 'care' ? why : 'ยังไม่มีแนวรับให้อ้างอิง'}</span><span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{fmtPrice(s.price)}</span></>;
+  const first = { sell: 'ถึงแนวต้านแล้ว', add: `ถัวแถว ${lv(p.add || 0)}`, between: `หลุด ${lv(p.buy || 0)} รอถัวแถว ${lv(p.add || 0)}`, buy: `ซื้อแถว ${lv(p.buy || 0)}`, hold: 'เลยจุดซื้อมาแล้ว', wait: `รอแถว ${lv(p.buy || 0)}`, none: 'ยังไม่มีแนวรับ' }[stage];
+  const far = stage === 'sell' ? null : stage === 'wait' ? `อีก ${gap(p.buy, s.price)}` : stage === 'between' ? `อีก ${gap(p.add, s.price)}` : p.sell ? gap(p.sell, s.price) : null;
+  return (
+    <>
+      <span className="num" style={text}>{first}{p.sell && <><br />ขายแถว {lv(p.sell)}</>}{s.answer.dear && k === 'go' ? ' · ราคาแพง' : ''}</span>
+      <span className="num" style={{ flex: 'none', textAlign: 'right', fontSize: 14, fontWeight: 600, lineHeight: 1.45 }}>ตอนนี้ {lv(s.price)}{far && <><br /><span style={{ fontWeight: 700, color: ['wait', 'between'].includes(stage) ? 'inherit' : 'var(--up-text)' }}>{far}</span></>}</span>
+    </>
+  );
+}
+
 export default function WatchlistClient({ items, canAdd, note }) {
   const [find, setFind] = useState(items.length === 0);
   const [q, setQ] = useState('');
@@ -129,13 +147,12 @@ export default function WatchlistClient({ items, canAdd, note }) {
         const list = items.filter((i) => i.answer.k === g.k);
         return list.length > 0 && (
           <section key={g.k} aria-label={g.name} style={{ padding: '18px 16px 0' }}>
-            <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 8px', fontSize: 17, fontWeight: 800 }}><span aria-hidden="true" style={{ width: 15, height: 15, borderRadius: 8, border: '2px solid var(--ink)', background: g.color }} />{g.name}</h2>
+            <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 8px', fontSize: 17, fontWeight: 800 }}><span aria-hidden="true" style={{ width: 15, height: 15, borderRadius: 8, border: '2px solid var(--ink)', background: g.color }} />{g.name}{g.sub && <span className="muted" style={{ fontWeight: 400, fontSize: 14 }}>{g.sub}</span>}</h2>
             <div className="card-flat" style={{ borderRadius: 20, overflow: 'hidden' }}>
               {list.map((s, n) => (
                 <Link key={s.ticker} href={`/stock/${s.ticker}`} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 50, padding: '10px 14px', textDecoration: 'none', borderTop: n ? '1px solid #e9e5f5' : 'none' }}>
                   <strong style={{ width: 58, flex: 'none', fontSize: 17 }}>{s.ticker}</strong>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.4 }}>{s.answer.why}</span>
-                  <span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{fmtPrice(s.price)}</span>
+                  <Row s={s} />
                 </Link>
               ))}
             </div>

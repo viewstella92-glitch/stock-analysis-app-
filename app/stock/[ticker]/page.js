@@ -3,7 +3,7 @@ import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import LongChart from '@/components/LongChart';
 import HoldCard from '@/components/HoldCard';
-import AnswerCard from '@/components/AnswerCard';
+import AnswerCard, { Basics } from '@/components/AnswerCard';
 import More from '@/components/More';
 import { answer } from '@/lib/answer';
 import { daysUntil } from '@/lib/home';
@@ -257,7 +257,7 @@ export default async function StockPage({ params, searchParams }) {
         </div>
       )}
 
-      {isAuto && <AnswerCard ticker={ticker} data={ans} next={nextDay} />}
+      {isAuto && <AnswerCard ticker={ticker} data={ans} next={nextDay} price={price} closes={(facts.history || []).slice(-85).map((b) => b.close)} />}
 
       {a && !isAuto && (
         <section id="verdict" className="section" style={{ marginTop: 16, padding: 16, borderRadius: 22, background: tone(topKey).soft, border: '2px solid var(--ink)', boxShadow: 'var(--shadow)', gap: 10 }}>
@@ -299,6 +299,7 @@ export default async function StockPage({ params, searchParams }) {
       <StockTabs
         tabs={[
           { k: 'sum', label: 'สรุป', node: (<>
+      <Basics data={ans} />
       <FearCard data={FEARS[ticker]} old={Boolean(FEARS[ticker] && signs.period > FEARS[ticker].period)} />
       <HoldCard ticker={ticker} signs={signs} top={facts.history && facts.history.length >= 200 ? Math.max(...facts.history.map((b) => b.close)) : null} price={price} />
       {review && (
@@ -373,7 +374,7 @@ export default async function StockPage({ params, searchParams }) {
           )}
           <Link href={`/alerts?ticker=${ticker}`} className="btn-primary">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21h4" /></svg>
-            แจ้งฉันเมื่อราคาเข้าโซน
+            ตั้งแจ้งเตือนราคา
           </Link>
         </section>
       )}
@@ -405,7 +406,7 @@ export default async function StockPage({ params, searchParams }) {
           )}
           <Link href={`/alerts?ticker=${ticker}`} className="btn-primary">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21h4" /></svg>
-            แจ้งฉันเมื่อราคาเข้าโซน
+            ตั้งแจ้งเตือนราคา
           </Link>
         </section>
       )}

@@ -1,6 +1,7 @@
 import BottomNav from '@/components/BottomNav';
 import AlertsClient from '@/components/AlertsClient';
 import { listStocks } from '@/lib/stocks';
+import { answer } from '@/lib/answer';
 import { getQuote } from '@/lib/finnhub';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,8 @@ export default async function AlertsPage({ searchParams }) {
     verdict: (s.auto && s.auto.verdict) || null,
     zones: (s.auto && s.auto.zones) || (s.analysis && s.analysis.zones) || {},
     plan: (s.auto && s.auto.plan) || (s.analysis && s.analysis.plan) || null,
+    swing: (s.auto && s.auto.swing) || null,
+    pass: Boolean(s.auto && answer(s.ticker, s.auto, s.auto.analyzedPrice).pass),
     hasAuto: Boolean(s.auto && s.auto.zones),
   }));
 
@@ -25,8 +28,8 @@ export default async function AlertsPage({ searchParams }) {
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1a1433" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21h4" /></svg>
         </span>
         <div>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, lineHeight: 1.15 }}>แจ้งเตือนโซนซื้อ</h1>
-          <span className="muted" style={{ fontSize: 13 }}>เราเฝ้าราคาให้ คุณไปทำอย่างอื่นได้เลย</span>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, lineHeight: 1.15 }}>แจ้งเตือนราคา</h1>
+          <span className="muted" style={{ fontSize: 13 }}>เตือนเมื่อถึงจุดซื้อ จุดถัว และจุดขาย</span>
         </div>
       </header>
       <AlertsClient options={options} initialTicker={selected} price={quote ? quote.price : null} startOpen={Boolean(searchParams.ticker)} />

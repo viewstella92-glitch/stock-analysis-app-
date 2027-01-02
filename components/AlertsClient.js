@@ -4,13 +4,19 @@ import { useRouter } from 'next/navigation';
 import PushToggle from './PushToggle';
 import { tone } from '@/lib/tone';
 
-const KIND = { zone: 'เข้าโซน', support: 'หลุดแนวรับ', target: 'ถึงเป้า', verdict: 'คำตัดสินเปลี่ยน', pattern: 'รูปแบบกราฟ', business: 'ธุรกิจเปลี่ยน', review: 'งบใหม่ออก', earnings_soon: 'งบใกล้ออก', earnings_result: 'ผลงบ' };
+const KIND = { zone: 'ถึงจุดซื้อ', add: 'ถึงจุดถัว', support: 'หลุดแนวรับ', target: 'ถึงจุดขาย', verdict: 'คำตัดสินเปลี่ยน', pattern: 'รูปแบบกราฟ', business: 'ธุรกิจเปลี่ยน', review: 'งบใหม่ออก', earnings_soon: 'งบใกล้ออก', earnings_result: 'ผลงบ' };
 
 function when(iso) {
   return new Date(iso).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 const SHORT = 4;
+const usd = (v) => '$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: v >= 1000 ? 0 : 2 });
+function planText(o, a) {
+  const p = a.zone_mode === 'auto' && o && o.swing;
+  if (!p) return Number(a.zone_high) > 0 ? `$${Number(a.zone_low)}–${Number(a.zone_high)}` : 'ยังไม่มีโซน';
+  return [o.pass && p.buy && `ซื้อ ${usd(p.buy)}`, o.pass && p.add && `ถัว ${usd(p.add)}`, p.sell && `ขาย ${usd(p.sell)}`].filter(Boolean).join(' · ') || 'ยังไม่มีแนวรับแนวต้าน';
+}
 
 export default function AlertsClient({ options, initialTicker, price, startOpen }) {
   const router = useRouter();
@@ -136,9 +142,9 @@ export default function AlertsClient({ options, initialTicker, price, startOpen 
           return (
             <div key={a.id} className="card-flat" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, background: '#fff', opacity: a.active ? 1 : 0.6 }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 15, fontWeight: 700 }}>{a.ticker} <span className="num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{Number(a.zone_high) > 0 ? `$${Number(a.zone_low)}–${Number(a.zone_high)}` : 'ยังไม่มีโซน'}</span>{a.zone_mode === 'auto' && <span className="tag tag-opinion" style={{ marginLeft: 6 }}>ปรับอัตโนมัติ</span>}</div>
+                <div style={{ fontSize: 15, fontWeight: 700 }}>{a.ticker} <span className="num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{planText(options.find((o) => o.ticker === a.ticker), a)}</span>{a.zone_mode === 'auto' && <span className="tag tag-opinion" style={{ marginLeft: 6 }}>ปรับอัตโนมัติ</span>}</div>
                 <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>
-                  {!a.active ? 'ปิดอยู่' : inZone ? (a.state.muted ? `อยู่ในโซน แต่ไม่เตือนเพราะ “${a.state.muted}”` : a.state.quiet ? 'อยู่ในโซน แต่ยังขาลง จึงบอกแค่ในแอพ' : 'อยู่ในโซนแล้ว!') : Number(a.zone_high) > 0 ? 'รอราคาเข้าโซน' : 'รอแนวรับที่ยืนยันแล้ว'}
+                  {!a.active ? 'ปิดอยู่' : inZone ? (a.state.muted ? `อยู่แถวแนวรับ แต่${a.state.muted} จึงเตือนแค่จุดขาย` : 'อยู่ที่จุดซื้อแล้ว') : Number(a.zone_high) > 0 ? 'กำลังเฝ้า' : 'รอแนวรับที่ยืนยันแล้ว'}
                   {a.last_price ? ` · ล่าสุด $${Number(a.last_price).toFixed(2)} (${when(a.last_checked_at)})` : ' · ยังไม่ได้เช็ค'}
                 </div>
               </div>
