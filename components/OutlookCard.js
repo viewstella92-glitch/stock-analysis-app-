@@ -17,7 +17,7 @@ function Loader({ ticker, quiet }) {
   return quiet ? null : <p className="muted" role="status" style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>{msg}</p>;
 }
 
-const Quote = ({ q }) => <details><summary className="source" style={{ cursor: 'pointer', padding: '4px 0' }}>ดูหลักฐานจากเอกสาร</summary><span className="source" lang="en">“{q}”</span></details>;
+const Quote = ({ q, news }) => <details><summary className="source" style={{ cursor: 'pointer', padding: '4px 0' }}>{news ? 'ดูข้อความจากข่าว' : 'ดูหลักฐานจากเอกสาร'}</summary><span className="source" lang="en">“{q}”</span></details>;
 
 // Written by the app itself for every stock: the company's own target, what the market fears, and what the release says about it.
 export default function OutlookCard({ ticker, data, old, canLoad }) {
@@ -40,7 +40,7 @@ export default function OutlookCard({ ticker, data, old, canLoad }) {
             <div key={f.t} style={{ padding: '10px 0', borderBottom: '1px dashed var(--dash)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}><strong style={{ fontSize: 15 }}>{f.t}</strong><span className="tag" style={{ flex: 'none', background: ST[f.st][1], color: 'var(--ink)', fontWeight: 700 }}>{ST[f.st][0]}</span></div>
               <div className="num" style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--ink-2)' }}>{f.text}</div>
-              <Quote q={f.quote} />
+              <Quote q={f.quote} news={f.onlyNews} />
             </div>
           ))}
         </div>
