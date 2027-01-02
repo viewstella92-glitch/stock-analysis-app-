@@ -29,3 +29,6 @@ Not tested, judgement only: the rules for cyclical, loss-making and financial co
 - Stage changes per stock per year 15.9 -> 10.1; repeated buy signals within 20 trading days 43% -> 12%; "tired" flips 3.1 -> 1.9 a year.
 - Buying while the chart was tired or not made no real difference after a year (65% vs 66% profitable).
 - `lib/release.js` read the newest quarter correctly for 13 of 18 companies, none wrong; the other 5 are left to SEC's data files.
+
+## Automatic reading of releases (`lib/outlook.js`), 2 Jan 2027
+Tried on the 14 watchlist stocks and 6 unseen ones (COST, CAT, MSFT, NKE, TSM, SHOP): usable for 18 of 20. NBIS and SHOP gave no usable sentence and say so. Full-year target changes checked by hand: LULU cut, INTU cut, LEU raised, NFLX kept. Not measured: whether target changes predict the price.
