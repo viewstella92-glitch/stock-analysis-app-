@@ -9,7 +9,7 @@ import { answer } from '@/lib/answer';
 import { daysUntil } from '@/lib/home';
 import BusinessStory from '@/components/BusinessStory';
 import ReviewCard from '@/components/ReviewCard';
-import OutlookCard from '@/components/OutlookCard';
+import OutlookCard, { Loader as OutlookLoader } from '@/components/OutlookCard';
 import { getOutlook, outlookIsOld } from '@/lib/outlook';
 import FearCard from '@/components/FearCard';
 import { FEARS } from '@/lib/fears';
@@ -297,6 +297,8 @@ export default async function StockPage({ params, searchParams }) {
         </section>
       )}
 
+      {/* a stock that was just added starts reading right away, without opening the details */}
+      {!(outlook && outlook.data) && stock && !stock.fallback && aiConfigured() && <OutlookLoader ticker={ticker} quiet />}
       <More open={!isAuto}>
       <StockTabs
         tabs={[

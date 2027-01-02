@@ -6,13 +6,14 @@ import { thDate } from '@/lib/format';
 const ST = { real: ['เริ่มเป็นจริง', '#ffb3a7'], no: ['ตัวเลขยังไม่เป็น', 'var(--up-bg)'], wait: ['ยังบอกไม่ได้', '#edeaf5'] };
 const DIR = { up: ['เพิ่มเป้า', 'var(--up-bg)'], down: ['ลดเป้า', '#ffb3a7'], same: ['คงเป้าเดิม', '#edeaf5'] };
 
-function Loader({ ticker, quiet }) {
+const asked = {}; // one request per stock, however many loaders are on the page
+export function Loader({ ticker, quiet }) {
   const router = useRouter(), started = useRef(false);
   const [msg, setMsg] = useState('กำลังอ่านใบประกาศผลประกอบการและข่าว ครั้งแรกใช้เวลาราวครึ่งนาที…');
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    fetch(`/api/stocks/${ticker}/outlook`, { method: 'POST' }).then((r) => r.json()).then((d) => (d.ok ? router.refresh() : setMsg(d.error || 'ยังสรุปไม่ได้ จะลองใหม่ให้คืนนี้'))).catch(() => setMsg('ยังสรุปไม่ได้ จะลองใหม่ให้คืนนี้'));
+    (asked[ticker] ||= fetch(`/api/stocks/${ticker}/outlook`, { method: 'POST' }).then((r) => r.json())).then((d) => (d.ok ? router.refresh() : setMsg(d.error || 'ยังสรุปไม่ได้ จะลองใหม่ให้คืนนี้'))).catch(() => setMsg('ยังสรุปไม่ได้ จะลองใหม่ให้คืนนี้'));
   }, [ticker, router]);
   return quiet ? null : <p className="muted" role="status" style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>{msg}</p>;
 }
