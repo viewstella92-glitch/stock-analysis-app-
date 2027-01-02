@@ -233,7 +233,7 @@ export default function AlertsClient({ options, initialTicker, price, startOpen 
           <span style={step}>3 · บ่อยแค่ไหน</span>
           <div className="grid-2">
             <button className={'chip' + (freq === 'once' ? ' on' : '')} style={{ justifyContent: 'center' }} onClick={() => setFreq('once')}>ครั้งเดียว</button>
-            <button className={'chip' + (freq === 'every' ? ' on' : '')} style={{ justifyContent: 'center' }} onClick={() => setFreq('every')}>ไม่เกินสัปดาห์ละครั้ง</button>
+            <button className={'chip' + (freq === 'every' ? ' on' : '')} style={{ justifyContent: 'center' }} onClick={() => setFreq('every')}>ไม่เกินเดือนละครั้ง</button>
           </div>
         </div>
 

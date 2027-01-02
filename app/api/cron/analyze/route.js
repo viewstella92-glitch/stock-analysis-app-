@@ -5,6 +5,7 @@ import { db, dbConfigured } from '@/lib/db';
 import { analyzeStock } from '@/lib/analyze';
 import { needsNewNarrative } from '@/lib/auto';
 import { TYPES } from '@/lib/swing';
+import { logSignals } from '@/lib/signals';
 import { notify } from '@/lib/notify';
 import { tradingDay } from '@/lib/stability';
 import { refreshCompany, companyIsOld } from '@/lib/company';
@@ -41,6 +42,7 @@ export async function GET(req) {
       if (auto && facts.quote && facts.quote.time) {
         await db.upsert('sa_price_snapshots', [{ ticker: row.ticker, day: tradingDay(facts.quote.time), price: auto.analyzedPrice, verdict: auto.verdict }]).catch((e) => console.log('[snapshots]', e.message));
       }
+      if (auto && facts.quote && facts.quote.time) await logSignals(row.ticker, auto, tradingDay(facts.quote.time)).catch((e) => console.log('[signals]', e.message));
       // A reversal pattern just completed — or one we already announced turned out to be a false breakout.
       const p = auto && auto.reversal && auto.reversal.pattern;
       const was = prev && prev.reversal && prev.reversal.pattern;

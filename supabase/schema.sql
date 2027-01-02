@@ -97,3 +97,16 @@ end $$;
 revoke all on function public.sa_picks_locked() from public, anon, authenticated;
 drop trigger if exists sa_picks_locked on public.sa_picks;
 create trigger sa_picks_locked before update or delete on public.sa_picks for each row execute function public.sa_picks_locked();
+
+-- What the current rules said and when (see lib/signals.js). One row per signal; the accuracy page measures them later.
+create table if not exists public.sa_signals (
+  id uuid primary key default gen_random_uuid(),
+  ticker text not null,
+  kind text not null check (kind in ('buy', 'add', 'target', 'exit')),
+  day date not null,
+  price numeric not null,
+  info jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  unique (ticker, kind, day)
+);
+alter table public.sa_signals enable row level security;

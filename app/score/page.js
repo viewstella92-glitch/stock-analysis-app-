@@ -5,6 +5,7 @@ import ValueProof from '@/components/ValueProof';
 import { db, dbConfigured } from '@/lib/db';
 import { getDailyBars } from '@/lib/ohlc';
 import { episodes, measure, summarize, HORIZON, MIN_SAMPLE, NAMES } from '@/lib/score';
+import { KINDS, outcome } from '@/lib/signals';
 import { money, pct, thDate } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -13,19 +14,20 @@ export const maxDuration = 60;
 const finished = (o) => (o ? (o.lastOpen ? o.bars.slice(0, -1) : o.bars) : null);
 
 async function load() {
-  const [snaps, events] = await Promise.all([
+  const [snaps, events, signals] = await Promise.all([
     db.select('sa_price_snapshots', 'select=ticker,day,verdict,created_at&order=day.asc&limit=10000'),
     db.select('sa_alert_events', 'select=ticker,message,created_at&kind=eq.verdict&order=created_at.asc&limit=5000'),
+    db.select('sa_signals', 'select=*&order=day.desc&limit=500'),
   ]);
   const eps = episodes(snaps, events);
   const scored = eps.filter((e) => NAMES[e.verdict]);
-  const tickers = [...new Set(scored.map((e) => e.ticker))];
+  const tickers = [...new Set(scored.concat(signals).map((e) => e.ticker))];
   const [spy, ...lists] = await Promise.all(['SPY', ...tickers].map((t) => getDailyBars(t)));
   const market = finished(spy);
   if (!market) throw new Error('ดึงราคาตลาด (SPY) ไม่ได้');
   const bars = Object.fromEntries(tickers.map((t, i) => [t, finished(lists[i])]));
   const results = scored.map((e) => measure(e, bars[e.ticker], market)).filter(Boolean).sort((a, b) => b.start.localeCompare(a.start) || a.ticker.localeCompare(b.ticker));
-  return { results, sum: summarize(results), since: snaps.length ? snaps[0].day : null };
+  return { diary: signals.map((x) => outcome(x, bars[x.ticker], market)), results, sum: summarize(results), since: snaps.length ? snaps[0].day : null };
 }
 
 function Row({ r }) {
@@ -42,6 +44,32 @@ function Row({ r }) {
       </div>
       <span className="tag" style={{ background: tone, fontWeight: 700 }}>{word}</span>
     </Link>
+  );
+}
+
+// The rules in use now. No score until enough signals are a year old.
+function Diary({ list }) {
+  const buys = list.filter((x) => x.kind === 'buy'), m6 = buys.filter((x) => x.m6), y1 = buys.filter((x) => x.y1);
+  const line = (name, l, ok) => <div className="row-dash"><span style={{ flex: 1, fontSize: 14 }}>{name}</span><strong className="num" style={{ fontSize: 14 }}>{l.length ? `${l.filter(ok).length} จาก ${l.length} ครั้ง` : 'รอผล'}</strong></div>;
+  return (
+    <section className="card section">
+      <div className="section-head"><h2 className="h3">สัญญาณของกติกาปัจจุบัน</h2><span className="tag tag-fact">จดไว้ {list.length} ครั้ง</span></div>
+      {y1.length < MIN_SAMPLE && <div className="sticker" style={{ textAlign: 'left', background: 'var(--yellow)', fontSize: 16 }}>ยังสรุปไม่ได้<div style={{ fontSize: 13, fontWeight: 500, marginTop: 4, lineHeight: 1.5 }}>ต้องมีสัญญาณซื้อที่ครบ 1 ปีอย่างน้อย {MIN_SAMPLE} ครั้ง ตอนนี้มี {y1.length}</div></div>}
+      <div>
+        {line('ซื้อแล้วได้กำไรใน 6 เดือน', m6, (x) => x.m6.move > 0)}
+        {line('ซื้อแล้วได้กำไรใน 1 ปี', y1, (x) => x.y1.move > 0)}
+        {line('ถึงเป้าแรกภายใน 1 ปี', y1, (x) => x.hit)}
+      </div>
+      <div>
+        {list.slice(0, 20).map((x) => (
+          <Link key={x.id} href={`/stock/${x.ticker}`} className="row-dash" style={{ textDecoration: 'none', alignItems: 'flex-start' }}>
+            <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 14, fontWeight: 700 }}>{x.ticker} <span style={{ fontWeight: 500 }}>· {KINDS[x.kind] || x.kind}</span></div><div className="num muted" style={{ fontSize: 13 }}>{thDate(x.day, { year: false })} ที่ {money(Number(x.price))}</div></div>
+            <span className="num" style={{ textAlign: 'right', fontSize: 13 }}>{x.held > 0 && x.now ? <><strong>{pct(x.now.move)}</strong><div className="muted">ผ่านไป {x.held} วันทำการ</div></> : <span className="muted">เพิ่งเริ่ม</span>}</span>
+          </Link>
+        ))}
+      </div>
+      <p className="source" style={{ margin: 0 }}>จดทุกคืนหลังตลาดปิด สัญญาณเดิมของหุ้นเดิมนับครั้งเดียวใน {90} วัน</p>
+    </section>
   );
 }
 
@@ -62,6 +90,10 @@ export default async function ScorePage() {
       </header>
       {error && <p className="warn" style={{ margin: '12px 16px 0' }}>โหลดไม่ได้: {error}</p>}
 
+      {data && <Diary list={data.diary} />}
+
+      <details style={{ margin: '20px 0 0' }}>
+        <summary style={{ margin: '0 20px', fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: '10px 0' }}>ผลของกติกาเก่า</summary>
       {sum && (
         <section className="card section">
           <div className="section-head">
@@ -108,6 +140,7 @@ export default async function ScorePage() {
           )}
         </section>
       )}
+      </details>
       <p className="source" style={{ margin: '12px 20px 0' }}>ผลในอดีตไม่รับประกันอนาคต · ข้อมูลเพื่อประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
       <BottomNav active="explore" />
     </main>

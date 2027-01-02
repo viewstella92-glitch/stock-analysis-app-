@@ -24,3 +24,8 @@ Good businesses only; survivors only, so flattering. `big.mjs`, `hold6.mjs`, rul
 ## One yardstick per type of business (`goingOn` in `lib/swing.js`)
 Tested (`hold7.mjs`): not counting a thinner margin as weakness while sales grow 15%+ gave the same result as counting it (median +99% vs +92%, 85% made 10%+ in both). After such a year the median gain was 17% a year, 11% after other weaknesses, but that is only 8 stocks.
 Not tested, judgement only: the rules for cyclical, loss-making and financial companies.
+
+## Logic audit, 2 Jan 2027 (`audit.mjs`: live rules replayed over 5 years, 108 stocks)
+- Stage changes per stock per year 15.9 -> 10.1; repeated buy signals within 20 trading days 43% -> 12%; "tired" flips 3.1 -> 1.9 a year.
+- Buying while the chart was tired or not made no real difference after a year (65% vs 66% profitable).
+- `lib/release.js` read the newest quarter correctly for 13 of 18 companies, none wrong; the other 5 are left to SEC's data files.

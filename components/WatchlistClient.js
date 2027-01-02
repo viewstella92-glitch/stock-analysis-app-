@@ -15,7 +15,7 @@ const gap = (to, from) => { const x = (to / from - 1) * 100; return `${x < 0 ? '
 function Row({ s }) {
   const { k, stage, plan: p, why } = s.answer;
   const text = { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.45 };
-  if (k === 'care' || !p || !s.price || (stage === 'none' && !p.sell)) return <><span style={text}>{k === 'care' ? why : 'ยังไม่มีแนวรับให้อ้างอิง'}</span><span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{fmtPrice(s.price)}</span></>;
+  if (k === 'care' || !p || !s.price || (stage === 'none' && !p.sell)) return <><span style={text}>{k === 'care' ? why : 'ยังไม่มีแนวรับให้อ้างอิง'}{s.answer.exit && s.answer.exit.k === 'sell' && <><br /><span style={{ display: 'inline-block', marginTop: 2, background: '#ffb3a7', borderRadius: 20, padding: '2px 10px', fontSize: 12.5, fontWeight: 700 }}>เข้าเงื่อนไขขาย</span></>}</span><span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{fmtPrice(s.price)}</span></>;
   const first = { sell: 'ถึงเป้าแรกแล้ว', add: `ถัวแถว ${lv(p.add || 0)}`, between: `หลุด ${lv(p.buy || 0)} รอถัวแถว ${lv(p.add || 0)}`, buy: `ซื้อแถว ${lv(p.buy || 0)}`, hold: 'เลยจุดซื้อมาแล้ว', wait: `รอแถว ${lv(p.buy || 0)}`, none: 'ยังไม่มีแนวรับ' }[stage];
   const far = stage === 'sell' ? null : stage === 'wait' ? `อีก ${gap(p.buy, s.price)}` : stage === 'between' ? `อีก ${gap(p.add, s.price)}` : p.sell ? gap(p.sell, s.price) : null;
   return (

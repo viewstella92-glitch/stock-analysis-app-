@@ -1,0 +1,10 @@
+import fs from 'fs';import {computeLevels} from './support.mjs';import {weekly} from './hold.mjs';import {keepPlan,stageOf} from './swing.mjs';
+const D=JSON.parse(fs.readFileSync('/home/claude/qlab/ohlc.json'));let n=0,st={},chg=0,tgt=0,buyEp=0,noT=0,t10=0,tflip=0,yrs=0,wob=0,ex=[];const ep=[];
+for(const [t,a] of Object.entries(D)){if(t==='SPY')continue;const B=a.map(([date,open,high,low,close,,volume])=>({date,open,high,low,close,volume:volume||0}));if(B.length<2700)continue;let prev=null,ps=null,pt=null,run=0,wasT=null,lb=null;const s0=B.length-1260;
+const ma=[];let s=0;B.forEach((b,i)=>{s+=b.close;if(i>=200)s-=B[i-200].close;ma.push(s/200)});
+for(let i=s0;i<B.length;i++){run=B[i].close<ma[i]?run+1:0;const T=run>=10;if(wasT!==null&&T!==wasT)tflip++;wasT=T;
+ if((i-s0)%3)continue;const p=B[i].close,lv=computeLevels(weekly(B.slice(i-1259,i+1)),p);if(!lv)continue;const pl=keepPlan(lv.swing,prev,p,B.slice(Math.max(0,i-504),i+1),Date.parse(B[i].date));const g=stageOf(pl,p);n++;st[g]=(st[g]||0)+1;if(ps&&g!==ps)chg++;if(pt&&pl.buy&&prev&&prev.buy&&Math.abs(pl.buy/prev.buy-1)>.02&&!prev.since)wob++;if(!pl.sell)noT++;
+ if(g==='buy'&&ps!=='buy'){buyEp++;if(i+126<B.length)ep.push({t,d:B[i].date,T,r6:B[i+126].close/p-1,r12:i+252<B.length?B[i+252].close/p-1:null,gap:lb?i-lb:999});lb=i}ps=g;pt=pl.sell;prev=pl}yrs+=5}
+const m=a=>a.reduce((x,y)=>x+y,0)/a.length,P=v=>(v*100).toFixed(1);
+console.log('stock-years',yrs,'stage share',Object.fromEntries(Object.entries(st).map(([k,v])=>[k,P(v/n)])),'stage changes/yr',(chg/yrs).toFixed(1),'buy entries/yr',(buyEp/yrs).toFixed(1),'of them within 20d of last',P(m(ep.map(x=>+(x.gap<=20)))),'unlocked buy level moves/yr',(wob/yrs).toFixed(1),'no target',P(noT/n),'tired flips/yr',(tflip/yrs).toFixed(1));
+for(const[l,f]of[['all',()=>1],['tired',x=>x.T],['not tired',x=>!x.T]]){const o=ep.filter(f),q=o.filter(x=>x.r12!==null);console.log(l,o.length,'6m profit',P(m(o.map(x=>+(x.r6>0)))),'avg',P(m(o.map(x=>x.r6))),'12m profit',P(m(q.map(x=>+(x.r12>0)))),'avg',P(m(q.map(x=>x.r12))),'12m lost>20',P(m(q.map(x=>+(x.r12<-.2)))))}

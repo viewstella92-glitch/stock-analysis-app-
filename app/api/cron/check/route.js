@@ -9,8 +9,8 @@ import { thDate } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-// The same alert for the same stock: buy zone / target at most once a week, broken support (risk) once a day.
-const COOLDOWN_MS = { zone: 7 * 86400000, add: 7 * 86400000, target: 7 * 86400000, support: 86400000 };
+// The same alert for the same stock: buy zone / target at most once a month, broken support (risk) once a day.
+const COOLDOWN_MS = { zone: 30 * 86400000, add: 30 * 86400000, target: 30 * 86400000, sell: 30 * 86400000, support: 86400000 };
 
 function authorized(req) {
   const secret = process.env.CRON_SECRET;

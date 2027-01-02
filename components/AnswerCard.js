@@ -39,7 +39,7 @@ function Holding({ exit, pass, biz }) {
   const type = TYPES[exit.type] || TYPES.steady;
   const rows = [
     [`งบ${type.name ? ` · ${type.name}` : ''}`, exit.type === 'cycle' && exit.note && exit.note.length ? exit.note : [biz].concat(exit.note || []), exit.k === 'none' ? ['ยังไม่รู้', BG.calm] : exit.weak ? ['แย่ลง', BG.care] : pass && exit.k === 'keep' ? ['ยังดี', BG.go] : ['ต้องดู', BG.wait]],
-    ['กราฟ', exit.below == null ? 'ราคาย้อนหลังยังไม่ถึง 200 วัน' : exit.below === 0 ? 'ราคาสูงกว่าค่าเฉลี่ย 200 วัน' : `ต่ำกว่าค่าเฉลี่ย 200 วัน มา ${exit.below >= 250 ? 'เกินปี' : `${exit.below} วันทำการ`}`, exit.below == null ? ['ยังไม่รู้', BG.calm] : exit.tired ? ['หมดแรง', BG.wait] : exit.below ? ['เริ่มอ่อน', BG.wait] : ['แข็งแรง', BG.go]],
+    ['กราฟ', exit.below == null ? 'ราคาย้อนหลังยังไม่ถึง 200 วัน' : exit.below === 0 ? (exit.tired ? 'เพิ่งกลับขึ้นเหนือค่าเฉลี่ย 200 วัน' : 'ราคาสูงกว่าค่าเฉลี่ย 200 วัน') : `ต่ำกว่าค่าเฉลี่ย 200 วัน มา ${exit.below >= 250 ? 'เกินปี' : `${exit.below} วันทำการ`}`, exit.below == null ? ['ยังไม่รู้', BG.calm] : exit.tired ? [exit.below === 0 ? 'รอยืนยัน' : 'หมดแรง', BG.wait] : exit.below ? ['เริ่มอ่อน', BG.wait] : ['แข็งแรง', BG.go]],
   ];
   return (
     <section aria-label="ถ้าถืออยู่">
@@ -75,7 +75,7 @@ export default function AnswerCard({ ticker, data, next, price, closes, years })
       <p style={{ margin: '12px 20px 0', fontSize: 14, lineHeight: 1.55 }}>
         <strong>ขายเมื่อ</strong> {(TYPES[exit && exit.type] || TYPES.steady).when}
         {pass && exit && ['steady', 'fast'].includes(exit.type) && <><br /><strong>ในอดีต</strong> ถือแบบนี้ได้กำไรเกิน 10% ราว 8 ใน 10 ครั้ง</>}
-        {(next || data.next) && <><br /><strong>{next ? `งบออก ${thDate(next, { year: false })}` : 'งบรอบหน้า'}</strong> {data.next || 'ดูงบก่อนค่อยซื้อเพิ่ม'}</>}
+        {(next || data.next) && <><br /><strong>{next ? `${new Date(next) - Date.now() > 21 * 86400000 ? 'คาดว่างบออกราว' : 'งบออก'} ${thDate(next, { year: false })}` : 'งบรอบหน้า'}</strong> {data.next || 'ดูงบก่อนค่อยซื้อเพิ่ม'}</>}
       </p>
     </>
   );
