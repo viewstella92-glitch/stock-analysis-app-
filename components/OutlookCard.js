@@ -27,7 +27,7 @@ export default function OutlookCard({ ticker, data, old, canLoad }) {
   return (
     <section id="fear" className="card section" style={{ gap: 12 }}>
       <div className="section-head"><h2 className="h3">ตลาดกลัวอะไรอยู่</h2>{has && <span className="tag tag-opinion">AI อ่านจากเอกสารจริง</span>}</div>
-      {!has && (data && data.none && !old ? <p className="muted" style={{ margin: 0, fontSize: 14 }}>ยังไม่พบใบประกาศผลประกอบการของบริษัทนี้ที่ SEC</p> : <Loader ticker={ticker} />)}
+      {!has && (data && data.none && !old ? <p className="muted" style={{ margin: 0, fontSize: 14 }}>ใบประกาศล่าสุดของบริษัทนี้ยังสรุปให้ไม่ได้ เพราะหาข้อความที่ใช้เป็นหลักฐานไม่พอ แอพจะลองใหม่ให้เองทุก 3 วัน</p> : <Loader ticker={ticker} />)}
       {has && <>
         {data.guide && (
           <div style={{ background: '#edeaf5', borderRadius: 14, padding: '10px 12px', lineHeight: 1.5 }}>
