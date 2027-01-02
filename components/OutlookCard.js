@@ -45,7 +45,7 @@ export default function OutlookCard({ ticker, data, old, canLoad }) {
           ))}
         </div>
         {data.watch && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}><strong>งบรอบหน้าให้ดู:</strong> {data.watch}</p>}
-        <p className="source" style={{ margin: 0 }}>สรุปจาก <a href={data.url} target="_blank" rel="noreferrer">ใบประกาศเมื่อ {thDate(data.filed)}</a>{(data.news || []).map((n) => <span key={n.i}> · <a href={n.url} target="_blank" rel="noreferrer">ข่าว {n.i}</a></span>)} ทุกข้อต้องมีข้อความในเอกสารรองรับ แต่ AI อาจตีความคลาดเคลื่อนได้</p>
+        <p className="source" style={{ margin: 0 }}>สรุปจาก <a href={data.url} target="_blank" rel="noreferrer">ใบประกาศเมื่อ {thDate(data.filed)}</a>{data.update && <> · <a href={data.update.url} target="_blank" rel="noreferrer">ประกาศเพิ่มเติม {thDate(data.update.filed, { year: false })}</a></>}{(data.news || []).map((n) => <span key={n.i}> · <a href={n.url} target="_blank" rel="noreferrer">ข่าว {n.i}</a></span>)} ทุกข้อต้องมีข้อความในเอกสารรองรับ แต่ AI อาจตีความคลาดเคลื่อนได้</p>
         {old && canLoad && <Loader ticker={ticker} quiet />}
       </>}
     </section>
