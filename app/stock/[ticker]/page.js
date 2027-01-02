@@ -257,7 +257,7 @@ export default async function StockPage({ params, searchParams }) {
         </div>
       )}
 
-      {isAuto && <AnswerCard ticker={ticker} data={ans} next={nextDay} price={price} closes={(facts.history || []).slice(-85).map((b) => b.close)} />}
+      {isAuto && <AnswerCard ticker={ticker} data={ans} next={nextDay} price={price} closes={facts.weeks || (facts.history || []).map((b) => b.close)} years={facts.weeks ? Math.max(1, Math.round(facts.weeks.length / 52)) : 2} />}
 
       {a && !isAuto && (
         <section id="verdict" className="section" style={{ marginTop: 16, padding: 16, borderRadius: 22, background: tone(topKey).soft, border: '2px solid var(--ink)', boxShadow: 'var(--shadow)', gap: 10 }}>

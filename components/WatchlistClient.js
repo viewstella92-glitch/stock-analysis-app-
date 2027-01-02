@@ -16,11 +16,11 @@ function Row({ s }) {
   const { k, stage, plan: p, why } = s.answer;
   const text = { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.45 };
   if (k === 'care' || !p || !s.price || (stage === 'none' && !p.sell)) return <><span style={text}>{k === 'care' ? why : 'ยังไม่มีแนวรับให้อ้างอิง'}</span><span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{fmtPrice(s.price)}</span></>;
-  const first = { sell: 'ถึงแนวต้านแล้ว', add: `ถัวแถว ${lv(p.add || 0)}`, between: `หลุด ${lv(p.buy || 0)} รอถัวแถว ${lv(p.add || 0)}`, buy: `ซื้อแถว ${lv(p.buy || 0)}`, hold: 'เลยจุดซื้อมาแล้ว', wait: `รอแถว ${lv(p.buy || 0)}`, none: 'ยังไม่มีแนวรับ' }[stage];
+  const first = { sell: 'ถึงเป้าแรกแล้ว', add: `ถัวแถว ${lv(p.add || 0)}`, between: `หลุด ${lv(p.buy || 0)} รอถัวแถว ${lv(p.add || 0)}`, buy: `ซื้อแถว ${lv(p.buy || 0)}`, hold: 'เลยจุดซื้อมาแล้ว', wait: `รอแถว ${lv(p.buy || 0)}`, none: 'ยังไม่มีแนวรับ' }[stage];
   const far = stage === 'sell' ? null : stage === 'wait' ? `อีก ${gap(p.buy, s.price)}` : stage === 'between' ? `อีก ${gap(p.add, s.price)}` : p.sell ? gap(p.sell, s.price) : null;
   return (
     <>
-      <span className="num" style={text}>{first}{p.sell && <><br />ขายแถว {lv(p.sell)}</>}{s.answer.dear && k === 'go' ? ' · ราคาแพง' : ''}</span>
+      <span className="num" style={text}>{first}{p.sell && <><br />เป้าแรก {lv(p.sell)}</>}{s.answer.dear && k === 'go' ? ' · ราคาแพง' : ''}</span>
       <span className="num" style={{ flex: 'none', textAlign: 'right', fontSize: 14, fontWeight: 600, lineHeight: 1.45 }}>ตอนนี้ {lv(s.price)}{far && <><br /><span style={{ fontWeight: 700, color: ['wait', 'between'].includes(stage) ? 'inherit' : 'var(--up-text)' }}>{far}</span></>}</span>
     </>
   );

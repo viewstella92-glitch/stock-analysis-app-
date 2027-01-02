@@ -14,7 +14,7 @@ export default async function AlertsPage({ searchParams }) {
     ticker: s.ticker,
     verdictLabel: (s.auto && s.auto.verdictLabel) || (s.analysis && s.analysis.verdictLabel),
     verdict: (s.auto && s.auto.verdict) || null,
-    zones: (s.auto && s.auto.zones) || (s.analysis && s.analysis.zones) || {},
+    zones: s.auto && s.auto.zones ? { ...s.auto.zones, accumulate: s.auto.swing && s.auto.swing.buy ? { low: s.auto.swing.low, high: s.auto.swing.high, note: 'แนวรับใหญ่จากกราฟรายสัปดาห์ 5 ปี ปรับเองอัตโนมัติ' } : s.auto.zones.accumulate } : (s.analysis && s.analysis.zones) || {},
     plan: (s.auto && s.auto.plan) || (s.analysis && s.analysis.plan) || null,
     swing: (s.auto && s.auto.swing) || null,
     pass: Boolean(s.auto && answer(s.ticker, s.auto, s.auto.analyzedPrice).pass),
@@ -29,7 +29,7 @@ export default async function AlertsPage({ searchParams }) {
         </span>
         <div>
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, lineHeight: 1.15 }}>แจ้งเตือนราคา</h1>
-          <span className="muted" style={{ fontSize: 13 }}>เตือนเมื่อถึงจุดซื้อ จุดถัว และจุดขาย</span>
+          <span className="muted" style={{ fontSize: 13 }}>เตือนเมื่อถึงจุดซื้อ จุดถัว เป้าแรก และเมื่อไปต่อไม่ได้</span>
         </div>
       </header>
       <AlertsClient options={options} initialTicker={selected} price={quote ? quote.price : null} startOpen={Boolean(searchParams.ticker)} />

@@ -54,6 +54,17 @@ export async function GET(req) {
         const sent = await notify(['app'], subject, text, `/stock/${row.ticker}#chart`); // chart news: in the app, no push
         await db.insert('sa_alert_events', [{ ticker: row.ticker, kind: 'pattern', price: auto.analyzedPrice, message: `${subject} · ${text}`, channels: sent }]);
       }
+      // It can no longer go further: a weak business and a tired chart together. At most once a month per stock.
+      if (auto && auto.exit && auto.exit.k === 'sell' && prev && prev.exit && prev.exit.k !== 'sell' && prev.v === auto.v) {
+        const since = new Date(Date.now() - 30 * 86400000).toISOString();
+        const told = await db.select('sa_alert_events', `select=id&kind=eq.exit&ticker=eq.${encodeURIComponent(row.ticker)}&created_at=gte.${since}&limit=1`).catch(() => []);
+        if (!told.length) {
+          const subject = `${row.ticker}: เริ่มไปต่อไม่ได้`;
+          const text = `${auto.exit.twice ? 'ยอดขายลดลง 2 ปีติด' : 'งบแย่ลงและกราฟหมดแรงพร้อมกัน'} · เข้าเงื่อนไขขาย ลองเปิดดูก่อนตัดสินใจ`;
+          const sent = await notify(['app', 'push'], subject, text, `/stock/${row.ticker}`);
+          await db.insert('sa_alert_events', [{ ticker: row.ticker, kind: 'exit', price: auto.analyzedPrice, message: `${subject} · ${text}`, channels: sent }]);
+        }
+      }
       // The reason to own it changed: the one alert a long-term holder needs on the phone.
       const now = auto && auto.business, old = prev && prev.business;
       const RANK = { good: 0, warn: 1, bad: 2 };

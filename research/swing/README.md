@@ -13,3 +13,10 @@
 - When the price fell to the add level (n 5,462): one buy 72% profitable, mean +0.6%; with one equal add 75%, +4.7%. More money is at risk when it fails.
 - Holding a full year earned more on average than selling at the resistance.
 - Entries overlap, so they are not independent.
+
+## Big levels and holding (current rule in `lib/swing.js`)
+Good businesses only; survivors only, so flattering. `big.mjs`, `hold6.mjs`, rules fixed in `EXIT_RULES.md`.
+- +30% was reached within 1 year in 44% of entries, within 3 years in 87% (37 stocks). 27% first fell 20%+. Big supports and resistances did not beat a flat +30%.
+- Selling at a fair value from past P/E did not help (`exit.mjs`), so it is not used.
+- Held 6 months to 6 years (28 stocks, entries 2013-2020): sell when the business is weak and the chart is tired, or weak two years in a row: 85% made 10%+, median +92%, worst tenth about 0%. Entries from 2017: 79%, worst tenth -21%.
+- In the app "weak" = sales down two quarters in a row year on year, or margin 3+ points thinner than a year ago; two full years of falling sales also counts. That is close to the tested yearly rule, not identical.
