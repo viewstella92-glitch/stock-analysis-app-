@@ -9,6 +9,8 @@ import { answer } from '@/lib/answer';
 import { daysUntil } from '@/lib/home';
 import BusinessStory from '@/components/BusinessStory';
 import ReviewCard from '@/components/ReviewCard';
+import OutlookCard from '@/components/OutlookCard';
+import { getOutlook, outlookIsOld } from '@/lib/outlook';
 import FearCard from '@/components/FearCard';
 import { FEARS } from '@/lib/fears';
 import FutureCard from '@/components/FutureCard';
@@ -182,7 +184,7 @@ function RecoveryTimeline({ recovery, earningsDate }) {
 
 export default async function StockPage({ params, searchParams }) {
   const ticker = params.ticker.toUpperCase();
-  const [stock, facts, earningsInfo, company] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker), getEarningsInfo(ticker).catch(() => null), getCompany(ticker)]);
+  const [stock, facts, earningsInfo, company, outlook] = await Promise.all([getStock(ticker).catch(() => null), getStockFacts(ticker), getEarningsInfo(ticker).catch(() => null), getCompany(ticker), getOutlook(ticker)]);
   // Automatic analysis is recomputed from the live data on every visit (and saved for the watchlist/alerts).
   const auto = stock ? (await analyzeStock(ticker, { stockRow: stock, facts }).catch(() => ({ auto: computeAuto(facts) }))).auto : computeAuto(facts);
   if (earningsInfo && earningsInfo.next && facts.earnings && facts.earnings.unconfirmed) earningsInfo.next.unconfirmed = true;
@@ -300,7 +302,8 @@ export default async function StockPage({ params, searchParams }) {
         tabs={[
           { k: 'sum', label: 'สรุป', node: (<>
       <Basics data={ans} />
-      <FearCard data={FEARS[ticker]} old={Boolean(FEARS[ticker] && signs.period > FEARS[ticker].period)} />
+      {/* read by hand while still current; from the next report on, the app reads it itself */}
+      {FEARS[ticker] && !(signs.period > FEARS[ticker].period) ? <FearCard data={FEARS[ticker]} /> : <OutlookCard ticker={ticker} data={outlook && outlook.data} old={outlookIsOld(outlook)} canLoad={Boolean(stock) && aiConfigured()} />}
       <HoldCard ticker={ticker} signs={signs} top={facts.history && facts.history.length >= 200 ? Math.max(...facts.history.map((b) => b.close)) : null} price={price} />
       {review && (
         <a href="#review" className="card num" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, margin: '16px 16px 0', padding: '14px 18px', textDecoration: 'none', fontSize: 14 }}>

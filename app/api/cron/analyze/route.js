@@ -5,6 +5,7 @@ import { db, dbConfigured } from '@/lib/db';
 import { analyzeStock } from '@/lib/analyze';
 import { needsNewNarrative } from '@/lib/auto';
 import { TYPES } from '@/lib/swing';
+import { refreshOutlook, outlookIsOld } from '@/lib/outlook';
 import { logSignals } from '@/lib/signals';
 import { notify } from '@/lib/notify';
 import { tradingDay } from '@/lib/stability';
@@ -109,6 +110,18 @@ export async function GET(req) {
     } catch {}
   }
 
+  // 2b) what the market fears and the company's own targets: every stock, newest additions first, whenever a new release is out
+  const outlooks = [];
+  if (left() > 28000) {
+    const rows = await db.select('sa_outlook', 'select=ticker,data,checked_at').catch(() => []);
+    for (const s of [...stocks].reverse()) {
+      if (left() < 28000) break;
+      if (!outlookIsOld(rows.find((r) => r.ticker === s.ticker))) continue;
+      const r = await refreshOutlook(s.ticker).catch((e) => ({ error: e.message }));
+      outlooks.push(`${s.ticker}${r.ok ? '' : ` ${r.error}`}`);
+    }
+  }
+
   // 3) spare time: one missing or month-old company explanation per run
   if (!due.length && !needAi.length) {
     const have = await db.select('sa_company', 'select=ticker,checked_at').catch(() => null);
@@ -124,6 +137,7 @@ export async function GET(req) {
     analysed: results.length,
     remaining: due.length - results.length,
     aiWritten: written,
+    outlooks,
     aiPending: needAi.filter((r) => !written.includes(r.ticker)).map((r) => r.ticker),
     results,
   });

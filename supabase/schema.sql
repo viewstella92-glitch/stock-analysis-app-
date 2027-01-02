@@ -110,3 +110,12 @@ create table if not exists public.sa_signals (
   unique (ticker, kind, day)
 );
 alter table public.sa_signals enable row level security;
+
+-- What the market fears and the company's own targets, read by the app from the last two earnings releases (see lib/outlook.js).
+create table if not exists public.sa_outlook (
+  ticker text primary key,
+  data jsonb,
+  release text,
+  checked_at timestamptz not null default now()
+);
+alter table public.sa_outlook enable row level security;

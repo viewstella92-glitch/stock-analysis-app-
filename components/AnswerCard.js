@@ -34,11 +34,12 @@ const Pill = ({ t, c }) => <span style={{ flex: 'none', background: c, borderRad
 const ALL = { keep: 'ถือต่อ', watch: 'เฝ้าดูใกล้ชิด', sell: 'เข้าเงื่อนไขขาย', none: 'งบยังน้อย ตัดสินไม่ได้' };
 
 // For someone who already owns it: is the business still good, and is the price still going?
-function Holding({ exit, pass, biz }) {
+const AIM = { up: 'บริษัทเพิ่มเป้าของตัวเอง', down: 'บริษัทลดเป้าของตัวเอง', same: 'บริษัทคงเป้าเดิม' };
+function Holding({ exit, pass, biz, guide }) {
   if (!exit) return null;
   const type = TYPES[exit.type] || TYPES.steady;
   const rows = [
-    [`งบ${type.name ? ` · ${type.name}` : ''}`, exit.type === 'cycle' && exit.note && exit.note.length ? exit.note : [biz].concat(exit.note || []), exit.k === 'none' ? ['ยังไม่รู้', BG.calm] : exit.weak ? ['แย่ลง', BG.care] : pass && exit.k === 'keep' ? ['ยังดี', BG.go] : ['ต้องดู', BG.wait]],
+    [`งบ${type.name ? ` · ${type.name}` : ''}`, (exit.type === 'cycle' && exit.note && exit.note.length ? exit.note : [biz].concat(exit.note || [])).concat((guide && AIM[guide.dir]) || []), exit.k === 'none' ? ['ยังไม่รู้', BG.calm] : exit.weak ? ['แย่ลง', BG.care] : pass && exit.k === 'keep' ? ['ยังดี', BG.go] : ['ต้องดู', BG.wait]],
     ['กราฟ', exit.below == null ? 'ราคาย้อนหลังยังไม่ถึง 200 วัน' : exit.below === 0 ? (exit.tired ? 'เพิ่งกลับขึ้นเหนือค่าเฉลี่ย 200 วัน' : 'ราคาสูงกว่าค่าเฉลี่ย 200 วัน') : `ต่ำกว่าค่าเฉลี่ย 200 วัน มา ${exit.below >= 250 ? 'เกินปี' : `${exit.below} วันทำการ`}`, exit.below == null ? ['ยังไม่รู้', BG.calm] : exit.tired ? [exit.below === 0 ? 'รอยืนยัน' : 'หมดแรง', BG.wait] : exit.below ? ['เริ่มอ่อน', BG.wait] : ['แข็งแรง', BG.go]],
   ];
   return (
@@ -53,7 +54,7 @@ function Holding({ exit, pass, biz }) {
 
 // One screen: where the price is, where to buy, add and sell, how that went in the past, and when to stop adding.
 export default function AnswerCard({ ticker, data, next, price, closes, years }) {
-  const { plan: p, stage, pass, exit, biz } = data;
+  const { plan: p, stage, pass, exit, biz, guide } = data;
   const lines = p ? [p.sell && { name: 'ต้าน', v: p.sell, c: '#05603a' }, p.buy && { name: pass ? 'ซื้อ' : 'รับ', v: p.buy, c: '#b54708' }, pass && p.add && { name: 'ถัว', v: p.add, c: '#4b2fd6' }].filter(Boolean) : [];
   const g = GROUPS.find((x) => x.k === data.k);
   return (
@@ -71,7 +72,7 @@ export default function AnswerCard({ ticker, data, next, price, closes, years })
           <Cell name={p.flat ? 'เป้าแรก' : 'แนวต้านใหญ่'} value={p.sell ? lv(p.sell) : 'ยังไม่มี'} sub={p.sell ? (stage === 'sell' ? 'ถึงแล้ว' : gap(p.sell, price)) : 'ไม่มีแนวต้านชัด'} bg={p.sell ? '#e4f8ec' : undefined} />
         </section>
       )}
-      <Holding exit={exit} pass={pass} biz={biz} />
+      <Holding exit={exit} pass={pass} biz={biz} guide={guide} />
       <p style={{ margin: '12px 20px 0', fontSize: 14, lineHeight: 1.55 }}>
         <strong>ขายเมื่อ</strong> {(TYPES[exit && exit.type] || TYPES.steady).when}
         {pass && exit && ['steady', 'fast'].includes(exit.type) && <><br /><strong>ในอดีต</strong> ถือแบบนี้ได้กำไรเกิน 10% ราว 8 ใน 10 ครั้ง</>}
